@@ -1,3 +1,4 @@
+
 // Firebase Functions + Admin SDK
 const { onRequest } = require("firebase-functions/v2/https");
 const { onDocumentUpdated } = require("firebase-functions/v2/firestore");
@@ -25,7 +26,7 @@ exports.glueckskeks = onRequest((req, res) => {
 /**
  * Firestore Trigger: wenn ein Termin auf "verkauft" springt
  */
-exports.onStatusVerkauft = onDocumentUpdated("termine/{terminId}", (event) => {
+exports.onStatusVerkauft = onDocumentUpdated("termine/{terminId}", async (event) => {
   const before = event.data.before.data();
   const after = event.data.after.data();
 
@@ -33,6 +34,47 @@ exports.onStatusVerkauft = onDocumentUpdated("termine/{terminId}", (event) => {
     console.log(`Termin ${event.params.terminId} wurde verkauft.`);
     // hier deine Logik einfügen (z.B. Nachricht senden)
   }
+  // 2. EMAIL AN KÄUFER (Besitzer)
+const buyerId = after.besitzer;
+// if (buyerId) {
+//   const buyerProfileDoc = await admin.firestore().doc(`anbieter/${buyerId}`).get();
+  
+//   if (buyerProfileDoc.exists) {
+//     const buyerProfile = buyerProfileDoc.data();
+//     const buyerEmail = buyerProfile.email;
+    
+//     if (buyerEmail) {
+//       const buyerMailOptions = {
+//         from: '.com',
+//         to: buyerEmail,
+//         subject: 'Kaufbestätigung - Ihr neuer Termin',
+//         html: `
+//           <h2>Kaufbestätigung - TerminTausch24</h2>
+//           <p>Hallo ${buyerProfile.name || 'Nutzer'},</p>
+//           <p>Sie haben erfolgreich den Termin "<strong>${after.title}</strong>" gekauft!</p>
+//           <p><strong>Ihre Termindetails:</strong></p>
+//           <ul>
+//             <li>Preis: ${after.fullPrice}€</li>
+//             <li>Start: ${new Date(after.startTimestamp.toDate()).toLocaleString('de-DE')}</li>
+//             <li>Dauer: ${after.dauer} Stunde(n)</li>
+//             <li>Region: ${after.region}</li>
+//             <li>Kategorie: ${after.category}</li>
+//           </ul>
+//           <p><strong>Weitere Informationen:</strong></p>
+//           <p>${after.more || 'Keine weiteren Details'}</p>
+//           <p><strong>Anbieter-Kontakt:</strong></p>
+//           <p>Name: ${after.anbieter?.name || 'Nicht verfügbar'}</p>
+//           <p>Bitte bewahren Sie diese Email als Kaufbestätigung auf.</p>
+//           <p>Viel Erfolg mit Ihrem Termin!</p>
+//           <p>Ihr Team von TerminTausch24</p>
+//         `
+//       };
+      
+//       await transporter.sendMail(buyerMailOptions);
+//       console.log(`Käufer-Email an ${buyerEmail} gesendet`);
+//     }
+//   }
+// }
   return null;
 });
 

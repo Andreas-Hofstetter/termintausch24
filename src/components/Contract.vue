@@ -40,11 +40,12 @@
         <div>Basispreis Leistung (€): <span style="color: blue;font-weight: bold;">{{ this.a.basePrice}}</span></div>
         <div>Preis Termin (€): <span style="color: blue;font-weight: bold;">{{ this.a.price }}</span></div>
       <!-- </div> -->
-      <div v-if="this.a.startTimestamp">Start: {{ this.a.startTimestamp.toDate().toLocaleString()}} </div>
+      <div v-if="this.a.startTimestamp">Start: {{ formatTimestamp(this.a.startTimestamp) }} </div>
       <div>Dauer: {{ this.a.dauer }} Stunden</div>
+      <div v-if="this.a.soldAt">Verkauft am: {{ soldAtLabel }}</div>
+      <div v-if="this.a.source">Ursprung: {{ soldSourceLabel }}</div>
       <div v-if="this.a.anbieter!=null">Anbieter: 
         <RouterLink v-bind:to="{name:'view-Anbieter', params:{anbieterId:this.a.anbieter.id}}">{{ this.a.anbieter["name"] }}</RouterLink></div>
-      <div v-if="this.a.anbieter==null">Anbieter nicht gefunden!</div>
       <div v-if="this.a.privat">Privates Angebot</div>
       <div v-if="!this.a.privat">Geschäftliches Angebot</div>
       <div>{{ "Region: "+a.region }}</div>
@@ -103,9 +104,26 @@ import { Calendar,CheckCircle, Euro, Repeat, ArrowRight, Info, Hammer, Key as Lu
           case 'gastronomie': return Utensils
           default: return Tag
         }
+      },
+      soldAtLabel(){
+        if(!this.a||!this.a.soldAt) return ''
+        const soldAt = this.a.soldAt && typeof this.a.soldAt.toDate === 'function'
+          ? this.a.soldAt.toDate()
+          : new Date(this.a.soldAt)
+        return soldAt.toLocaleString()
+      },
+      soldSourceLabel(){
+        if(!this.a||!this.a.source) return ''
+        return this.a.source === 'resold' ? 'Weiterverkauft' : 'Erstverkauf'
       }
     },
     methods: {
+      formatTimestamp(value){
+        if(!value) return ''
+        return typeof value.toDate === 'function'
+          ? value.toDate().toLocaleString()
+          : new Date(value).toLocaleString()
+      },
       closeModal(){
         this.showModal = false
         this.inputValue = null

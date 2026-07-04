@@ -120,8 +120,8 @@
     <h3>Angaben gemäß § 5 TMG</h3>
     <p>
       Andreas Hofstetter Einzelkaufmann<br>
-      Emil-Warburg-Weg 19<br>
-      95447 Bayreuth<br>
+      Königsallee 51<br>
+      95448 Bayreuth<br>
       Deutschland
     </p>
     

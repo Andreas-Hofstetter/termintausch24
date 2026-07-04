@@ -26,6 +26,31 @@ export function getUserId(){
   const userId = auth.currentUser ? auth.currentUser.uid : null;
   return userId;
 }
+
+function buildSoldRecord(angebotId, angebot, buyerId) {
+  const price = parseFloat(angebot.price) || 0;
+  const basePrice = parseFloat(angebot.basePrice) || 0;
+  const fullPrice = parseFloat(angebot.fullPrice) || price + basePrice;
+  const source = angebot.oldBesitzer && angebot.oldBesitzer.length > 0 ? 'resold' : 'created';
+
+  return {
+    offerId: angebotId,
+    seller: angebot.creator || null,
+    buyer: buyerId,
+    source,
+    price,
+    basePrice,
+    fullPrice,
+    title: angebot.title || '',
+    category: angebot.category || '',
+    region: angebot.region || '',
+    startTimestamp: angebot.startTimestamp || null,
+    dauer: angebot.dauer || 0,
+    status: 'verkauft',
+    soldAt: new Date()
+  };
+}
+
 export async function login(){
   const auth = getAuth(); 
   if(auth.currentUser){return auth.currentUser}else{
@@ -122,10 +147,11 @@ export async function getVerkauft1(){
     const angeboteArr=[]
     try{
       const q = query(
-      collection(db, "angebote"),
-      where("creator", "==", userId)
-    );
-    const querySnapshot = await getDocs(q);
+        collection(db, "verkaufteAngebote"),
+        where("seller", "==", userId),
+        where("source", "==", "created")
+      );
+      const querySnapshot = await getDocs(q);
       querySnapshot.forEach((a)=>{
         const dataWithId=a.data()
         dataWithId.id=a.id
@@ -145,8 +171,10 @@ export async function getVerkauft2(){
     const angeboteArr=[]
     try{
       const q = query(
-      collection(db, "angebote"),
-      where("oldBesitzer", "array-contains",userId))
+        collection(db, "verkaufteAngebote"),
+        where("seller", "==", userId),
+        where("source", "==", "resold")
+      )
       const querySnapshot = await getDocs(q);
       querySnapshot.forEach((a)=>{
         const dataWithId=a.data()
@@ -168,23 +196,23 @@ export async function getAnbieter(anbId){
     return anbSnapshot.data()
   }catch(e){alert(e)}
 }
-export async function saveOrder(angebot,anbieterId, angebotId){ //deprecated
-  const userId = getUserId()
-  if (!userId) {
-    alert("Bitte loggen Sie sich zuerst ein!");
-    return;
-  }
-  const aDoc=doc(db,"angebote",angebotId)
-  try{
-    await changeAngebotStatus(angebotId,"verkauft")
-    await updateDoc(aDoc,{
-      besitzer: userId
-    }); 
-  }catch(e){
-    alert("Fehler beim Speichern")
-    console.log(e)
-  }
-}
+// export async function saveOrder(angebot,anbieterId, angebotId){ //deprecated
+//   const userId = getUserId()
+//   if (!userId) {
+//     alert("Bitte loggen Sie sich zuerst ein!");
+//     return;
+//   }
+//   const aDoc=doc(db,"angebote",angebotId)
+//   try{
+//     await changeAngebotStatus(angebotId,"verkauft")
+//     await updateDoc(aDoc,{
+//       besitzer: userId
+//     }); 
+//   }catch(e){
+//     alert("Fehler beim Speichern")
+//     console.log(e)
+//   }
+// }
 export async function saveOrderSafe(angebotId) {
   const userId = getUserId()
   if (!userId) {
@@ -209,6 +237,10 @@ export async function saveOrderSafe(angebotId) {
         status: "verkauft",
         besitzer: userId,
       });
+
+      const soldRef = doc(collection(db, 'verkaufteAngebote'));
+      const soldRecord = buildSoldRecord(angebotId, angebot, userId);
+      transaction.set(soldRef, soldRecord);
     });
     
     return { success: true };
@@ -267,14 +299,50 @@ async function changeAngebotStatus(aId,newStatus) {
     alert("Fehler beim Ändern des Status")
     console.log(e)}
 }
+export async function updateAngebot(aId, angebot) {
+  const aRef = doc(db, "angebote", aId);
 
-export async function updateAngebot(aId,angebot){
-  const aRef= doc(db,"angebote",aId)
-  try{
-    await updateDoc(aRef,angebot)
-  }catch(e){
-    console.log(e)}
+  console.log("DIAGNOSE UPDATE-DATEN:", JSON.stringify(angebot, null, 2));
+
+  try {
+    if (angebot.price !== undefined && angebot.basePrice !== undefined) {
+      const price = parseFloat(angebot.price);
+      const basePrice = parseFloat(angebot.basePrice);
+      if (!isNaN(price) && !isNaN(basePrice)) {
+        angebot.fullPrice = price + basePrice;
+      }
+    }
+
+    await updateDoc(aRef, angebot);
+    console.log("UPDATE ERFOLGREICH");
+  } catch (e) {
+    console.error("UPDATE FEHLGESCHLAGEN:", e.code, e.message);
+    console.error("UPDATE-DATEN BEIM FEHLER:", angebot);
+    throw e;
+  }
 }
+// export async function updateAngebot(aId,angebot){
+//   const aRef = doc(db, "angebote", aId)
+//   console.log("=== updateAngebot ===");
+//   console.log("Angebot-ID:", aId);
+//   console.log("Update-Daten:", angebot);
+//   console.log("Betroffene Felder:", Object.keys(angebot));
+//   try{
+//     await updateDoc(aRef,angebot)
+//   }catch(e){
+//     console.error("updateAngebot error:", e);
+//     console.error("Fehlercode:", e.code);
+//     console.error("Fehlermeldung:", e.message);
+//     console.error("Gesendete Felder:", Object.keys(angebot));
+//     console.error("Gesendete Daten:", angebot);
+//     try{
+//       const code = e.code || 'unknown'
+//       const msg = e.message || JSON.stringify(e)
+//       alert(`Fehler beim Aktualisieren: ${code} - ${msg}`)
+//     }catch(_){}
+//     throw e
+//   }
+// }
 //Hilfsfunktionen 
 export async function updateAllParams(newParam,newParamWert,collectionName,dId){
   const colRef=collection(db,collectionName)

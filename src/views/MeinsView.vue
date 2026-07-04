@@ -64,7 +64,7 @@
       </div>
       
       <div v-if="!loadingVerkauft && !errorVerkauft">
-        <h3>Erstellte Angebote (mit aktuellen Preisen):</h3>
+        <h3>Erstellte Angebote:</h3>
         <div v-if="createdAngebote.length === 0" class="empty-subsection">Keine Angebote erstellt</div>
         <div v-else class="angeboteContainer">
           <Contract v-for="(a,key) in createdAngebote" :key="key" :a="a" :inView="2" />
