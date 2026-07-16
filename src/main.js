@@ -7,7 +7,7 @@ import { getAnalytics } from "firebase/analytics";
 import { firebaseConfig } from './firebase-config.js';
 import { initializeApp } from 'firebase/app'
 import {getDownloadURL, getStorage, listAll, ref,uploadBytes} from "firebase/storage"
-import { GoogleAuthProvider,getAuth, signInWithPopup, onAuthStateChanged, setPersistence, browserLocalPersistence, browserSessionPersistence} from "firebase/auth";
+import { GoogleAuthProvider,getAuth, signInWithPopup, signOut, onAuthStateChanged, setPersistence, browserLocalPersistence, browserSessionPersistence} from 'firebase/auth';
 import { getFirestore,arrayUnion,onSnapshot, arrayRemove,doc,getDoc, addDoc,setDoc, collection, getDocs, FieldPath, query, where, GeoPoint, orderBy,updateDoc, deleteDoc, runTransaction  } from 'firebase/firestore'///lite';
 // TODO: Add SDKs for Firebase products that you want to use
 // https://firebase.google.com/docs/web/setup#available-libraries
@@ -16,9 +16,10 @@ import { getFirestore,arrayUnion,onSnapshot, arrayRemove,doc,getDoc, addDoc,setD
 // For Firebase JS SDK v7.20.0 and later, measurementId is optional
 // Initialize Firebase
 const app = initializeApp(firebaseConfig);
-export const db= getFirestore(app)
-const storage= getStorage()
-const storageRef=ref(storage)
+export const auth = getAuth();
+export const db = getFirestore(app)
+const storage = getStorage()
+const storageRef = ref(storage)
 const analytics = getAnalytics(app);
 
 export function getUserId(){
@@ -64,6 +65,16 @@ export async function login(){
     }catch(err){alert(`Login fehlgeschlagen! Fehler: ${err}`);console.log(err)}
   }
 }
+
+export async function logout(){
+  try{
+    await signOut(auth)
+  }catch(err){
+    console.error('Logout fehlgeschlagen', err)
+    alert('Logout fehlgeschlagen')
+  }
+}
+
 //TODO: allgemeines Problem: angebote nicht aktuell=>gleichzeitige Order möglich!
 export async function writeAngebot(angebot,status){
   try {
@@ -195,6 +206,24 @@ export async function getAnbieter(anbId){
   try{const anbSnapshot=await getDoc(anbRef);console.log(anbSnapshot.data());
     return anbSnapshot.data()
   }catch(e){alert(e)}
+}
+
+export async function getVerifiedAnbieter(){
+  try{
+    const anbieterCol = collection(db, 'anbieter')
+    const q = query(anbieterCol, where('verified','==', true))
+    const snap = await getDocs(q)
+    const list = []
+    snap.forEach((docSnap)=>{
+      const d = docSnap.data()
+      d.id = docSnap.id
+      list.push(d)
+    })
+    return list
+  }catch(e){
+    console.error('getVerifiedAnbieter error', e)
+    return []
+  }
 }
 // export async function saveOrder(angebot,anbieterId, angebotId){ //deprecated
 //   const userId = getUserId()

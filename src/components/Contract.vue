@@ -148,7 +148,7 @@ import { Calendar,CheckCircle, Euro, Repeat, ArrowRight, Info, Hammer, Key as Lu
             title: 'Kauf bestätigen',
             text: `Möchten Sie den Termin '${this.a.title}' für ${this.a.fullPrice}€
             (${this.a.price}€ Terminpreis + ${this.a.basePrice}€ Basispreis) 
-            kaufen?`,
+            kaufen? Sie stimmen dabei den Bedingungen zu, die unter "Details" nachzulesen sind.`,
             confirmText: 'Kaufen',
             confirmAction: this.confirmBuy
           }

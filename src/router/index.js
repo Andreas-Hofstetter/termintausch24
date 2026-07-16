@@ -26,6 +26,11 @@ const routes = [
     component: () => import('../views/MeinsView.vue')
   },
   {
+    path: '/partner',
+    name: 'partner',
+    component: () => import('../views/PartnerView.vue')
+  },
+  {
     path: '/rechtliches',
     name: 'rechtliches',
     component: () => import('../views/RechtlichesView.vue')

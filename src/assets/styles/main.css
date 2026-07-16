@@ -1,21 +1,21 @@
 
-.nav1{
-  width: 50%;
-  gap: 10px;
-}
-nav {
-  width: min(20%,200px);
+/* Navigation container (card-like) */
+.nav1{ display:block; }
+.nav-card{
+  margin: 12px auto;
+  max-width: 980px;
+  background: var(--bg, #fff);
+  padding: 8px 16px;
+  box-shadow: 0 8px 28px rgba(15,23,42,0.08);
   display: flex;
-  justify-content: space-between;
-  padding: 30px;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
 }
-nav a {
-  text-decoration: none;
-  font-weight: bold;
-  color: #2c3e50;
-}
-nav a.router-link-exact-active {
-  color: var(--primary-600)
+
+nav:not(.nav-card) a.router-link-exact-active,
+nav:not(.nav-card) a.router-link-active {
+  color: var(--primary-600);
 }
 .tt24Icon{
   position: absolute;
@@ -341,8 +341,9 @@ margin: 0 auto;
   --surface: #F7F7FA;
   --muted: #6B7280;
   --text: #0f1724;
-  --primary: #4F46E5;
-  --primary-600: #4338CA;
+  --primary: #706ae4;
+  --primary-600: #5d54c1;
+
   --accent-success: #10B981;
   --accent-warn: #F59E0B;
   --accent-danger: #EF4444;
@@ -705,3 +706,20 @@ body{
     flex-direction: column;
   }
 }
+
+/* Navigation/header styles to ensure harmony and no overlap */
+.nav1{
+  display:flex;
+  align-items:center;
+  justify-content:flex-start;
+  gap:10px;
+  padding: 12px 20px;
+  position: sticky;
+  top: 0;
+  background: linear-gradient(180deg, var(--surface), #ffffffcc);
+  z-index: 80;
+  border-bottom: 1px solid var(--soft-border);
+}
+/* Improve partner card visuals */
+.partner-card{ display:flex; flex-direction:column; gap:8px }
+.partner-card h3{ margin:0; font-size:1.05rem }

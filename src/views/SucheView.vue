@@ -15,6 +15,11 @@
           {{ category }}
         </option>
       </select></form>
+    <form><div style="display: inline-block;">Anbieter: </div><select v-model="selectedProvider" style="display: inline-block;">
+        <option v-for="provider in this.providers" :key="provider" :value="provider">
+          {{ provider }}
+        </option>
+      </select></form>
       <div @click="filterAngebote" class="modeChosen filtern">Filtern</div>
   </div>
   <div class="angeboteContainer">
@@ -48,10 +53,12 @@ data(){
     time2: datum2[1].slice(0, 5),
     regions: ["Alle","Bayreuth","Bayreuth Umland"],
     categories:["Alle","Handwerk","Mieten und Leihen","Events","Gastronomie","Sonstiges"],
+    providers:["Alle"],
     imageUrl:"https://cdn.pixabay.com/photo/2023/06/21/15/07/butterfly-8079524_1280.jpg",
     angebote:[{"title":"test"}],
     selectedRegion:"Alle",
     selectedCategory:"Alle",
+    selectedProvider:"Alle",
     }
 },
   async beforeMount(){
@@ -59,7 +66,15 @@ data(){
   },
   methods: {
     async filterAngebote(){
-      this.angebote=await getData(this.maxPrice,this.minPrice,this.selectedRegion,this.selectedCategory,this.date,this.time,this.date2,this.time2)
+      const result = await getData(this.maxPrice,this.minPrice,this.selectedRegion,this.selectedCategory,this.date,this.time,this.date2,this.time2)
+      const providerNames = [...new Set(result
+        .map((angebot) => angebot?.anbieter?.name)
+        .filter(Boolean))].sort()
+
+      this.providers = ["Alle", ...providerNames]
+      this.angebote = this.selectedProvider === "Alle"
+        ? result
+        : result.filter((angebot) => angebot?.anbieter?.name === this.selectedProvider)
     }
   }
 }
