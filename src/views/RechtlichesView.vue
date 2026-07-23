@@ -1,5 +1,10 @@
 <template>
 <!-- eslint-disable -->
+  <div class="page-shell">
+  <header class="page-intro">
+    <h2>Rechtliches</h2>
+    <p>Allgemeine Geschäftsbedingungen, Datenschutz und Impressum.</p>
+  </header>
   <div class="cnt">
     <div class="modeSwitch" role="tablist" aria-label="Rechtliche Informationen">
       <button role="tab" @click="setActiveTab('agb')" :class="{modeChosen: activeTab === 'agb'}">AGB</button>
@@ -148,7 +153,7 @@
     <p>Wir sind nicht bereit oder verpflichtet, an Streitbeilegungsverfahren vor einer Verbraucherschlichtungsstelle teilzunehmen.</p>
   </div>
 
-
+  </div>
 </template>
 
 <script>

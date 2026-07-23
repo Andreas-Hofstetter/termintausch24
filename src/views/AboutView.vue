@@ -1,5 +1,7 @@
 <template>
 <!-- eslint-disable -->
+  <div class="page-shell">
+    <header class="page-intro">
     <h2>TerminTausch24 - Weil Zeit Geld ist</h2>
     <p>
       TerminTausch24 ist ein digitaler Marktplatz für verfügbare Zeitfenster. 
@@ -9,7 +11,8 @@
     <p>
       Unsere Plattform bietet eine einfache Möglichkeit, solche Termine weiterzugeben oder zu übernehmen. 
     </p>
-<div class="cnt">
+    </header>
+    <div class="cnt">
       <div class="modeSwitch" role="tablist" aria-label="Mehrwert für verschiedene Gruppen">
         <button role="tab" @click="setActiveTab('kaeufer')" :class="{modeChosen: activeTab === 'kaeufer'}">Käufer</button>
         <button role="tab" @click="setActiveTab('verkaeufer')" :class="{modeChosen: activeTab === 'verkaeufer'}">Verkäufer</button>
@@ -89,6 +92,7 @@
     <div class="about-footer">
       <p><strong>Das Ergebnis:</strong> Eine effiziente Kreislaufwirtschaft für Termine, die allen Beteiligten einen Mehrwert bietet und Verschwendung vermeidet.</p>
     </div>
+  </div>
 </template>
 
 <script>
@@ -106,82 +110,3 @@ export default {
   }
 }
 </script>
-<style scoped>
-.about-content {
-  max-width: 1000px;
-  margin: 2rem auto;
-  padding: 0 2rem;
-}
-
-.about-content h3 {
-  text-align: center;
-  color: #2c3e50;
-  margin-bottom: 2rem;
-  font-size: 1.5rem;
-}
-
-.benefit-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 1.5rem;
-  margin-bottom: 2rem;
-}
-
-.benefit-card {
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
-  padding: 1.5rem;
-  text-align: left;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
-}
-
-.benefit-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-}
-
-.benefit-card h4 {
-  color: #2c3e50;
-  margin-bottom: 0.5rem;
-  font-size: 1.1rem;
-}
-
-.benefit-card p {
-  color: #4a5568;
-  line-height: 1.5;
-  margin: 0;
-}
-
-.about-footer {
-  text-align: center;
-  margin: 3rem auto;
-  padding: 2rem;
-  background: #3b82f6;
-  color: white;
-  border-radius: 8px;
-  max-width: 800px;
-}
-
-.about-footer p {
-  margin: 0;
-  font-size: 1.1rem;
-  line-height: 1.6;
-}
-
-/* Mobile Responsiveness */
-@media (max-width: 768px) {
-  .benefit-grid {
-    grid-template-columns: 1fr;
-    gap: 1rem;
-  }
-  
-  .benefit-card {
-    padding: 1rem;
-  }
-  
-  .about-content {
-    padding: 0 1rem;
-  }
-}
-</style>

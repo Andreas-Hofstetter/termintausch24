@@ -3,16 +3,14 @@
     <div class="nav-brand">
       <img class="brand-logo" src="/favicon2.ico" alt="Futures Logo" />
     </div>
-
     <div class="nav-links">
       <router-link to="/">Home</router-link>
       <router-link to="/meins">Meins</router-link>
-      <router-link to="/partner">Partner</router-link>
+      <router-link to="/uebertragbarkeit">Übertragbarkeit</router-link>
       <router-link to="/about">About</router-link>
       <router-link to="/rechtliches">Rechtliches</router-link>
       <router-link to="/kontakt">Kontakt</router-link>
     </div>
-
     <div class="nav-actions">
       <button type="button" class="mobile-toggle" @click="toggleMobileMenu" :aria-expanded="showMobileMenu">
         {{ showMobileMenu ? '✕' : '☰' }}
@@ -24,19 +22,21 @@
       
     </div>
   </nav>
-
+  <p3 id="testbanner">Website im Testmodus, Angebote sind (noch) nicht echt!</p3>
   <div v-if="showMobileMenu" class="mobile-nav" @click.self="closeMobileMenu">
     <router-link @click="closeMobileMenu" to="/">Home</router-link>
     <router-link @click="closeMobileMenu" to="/meins">Meins</router-link>
-    <router-link @click="closeMobileMenu" to="/partner">Partner</router-link>
+    <router-link @click="closeMobileMenu" to="/uebertragbarkeit">Übertragbarkeit</router-link>
     <router-link @click="closeMobileMenu" to="/about">About</router-link>
     <router-link @click="closeMobileMenu" to="/rechtliches">Rechtliches</router-link>
     <router-link @click="closeMobileMenu" to="/kontakt">Kontakt</router-link>
   </div>
 
   <main class="app-content">
-    <router-view />
-  </main>
+  <router-view v-slot="{ Component }">
+    <component :is="Component" :user="user" />
+  </router-view>
+</main>
 </template>
 
 <script>
@@ -65,8 +65,10 @@ export default {
       this.showMobileMenu = false
     },
     async loginUser() {
-      await login()
-      this.closeMobileMenu()
+      const loggedInUser=await login()
+      if (loggedInUser) {
+        this.user = loggedInUser
+      }
     },
     async logoutUser() {
       await logout()
@@ -77,6 +79,11 @@ export default {
 </script>
 
 <style scoped>
+#testbanner{
+  color: red; 
+  font-weight: bold;
+  
+}
 .nav1 {
   display: flex;
   flex-wrap: wrap;
@@ -214,10 +221,11 @@ export default {
   justify-content: flex-start;
 }
 .app-content {
+  
   padding: 20px 18px 28px;
   max-width: 1200px;
   margin: 0 auto;
-  /* text-align: center; */
+  text-align: center;
 }
 @media (max-width: 780px) {
   .nav-links a:nth-last-child(-n+1) {

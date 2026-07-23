@@ -1,5 +1,6 @@
 
 /* Navigation container (card-like) */
+
 .nav1{ display:block; }
 .nav-card{
   margin: 12px auto;
@@ -164,11 +165,6 @@ nav:not(.nav-card) a.router-link-active {
 
 /* related to search bar (consolidated in theme block at end of file) */
 .cnt{ display:flex; justify-content:center; align-items:center }
-#bieteWrapper{
-background-color: rgba(240, 248, 255, 0.598);
-width: fit-content;
-margin: 0 auto; 
-}
 /* backgroud related */
 .video-background {
   position: fixed;
@@ -559,6 +555,7 @@ body{
 
 /* Disabled Button States */
 .btn:disabled,
+.btn.disabled,
 .btn-login:disabled {
     opacity: 0.6;
     cursor: not-allowed;
@@ -674,11 +671,6 @@ body{
   cursor: pointer; 
 }
 
-.btn.disabled { 
-  opacity: 0.6; 
-  cursor: not-allowed; 
-  transform: none !important; 
-}
 /* ende der einheitlichen Styles von claude*/ 
 .verified-icon {
   width: 20px;
@@ -721,5 +713,118 @@ body{
   border-bottom: 1px solid var(--soft-border);
 }
 /* Improve partner card visuals */
-.partner-card{ display:flex; flex-direction:column; gap:8px }
-.partner-card h3{ margin:0; font-size:1.05rem }
+.partner-card{justify-content: center; }
+
+/* Reusable form layout */
+.form-card {
+  width: min(100%, 760px);
+  margin: 0 auto;
+  padding: 16px;
+  border-radius: 10px;
+  background: var(--bg);
+}
+
+.form-choice-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0 0 18px;
+  padding: 14px;
+  border: 1px solid var(--soft-border);
+  border-radius: 10px;
+  text-align: left;
+}
+
+.form-choice-group legend {
+  padding: 0 6px;
+  font-weight: 700;
+}
+
+.form-choice-group label,
+.form-confirmation {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.form-choice-group input,
+.form-confirmation input {
+  flex: 0 0 auto;
+  margin-top: 3px;
+}
+
+.form-section {
+  max-width: 620px;
+  margin: 0 auto 20px;
+  padding: 14px;
+  border: 1px solid var(--soft-border);
+  border-radius: 10px;
+  text-align: left;
+}
+
+.form-section > label {
+  display: block;
+  margin-bottom: 6px;
+  font-weight: 700;
+}
+
+.form-section select {
+  width: 100%;
+}
+
+.form-grid-row {
+  display: grid;
+  grid-template-columns: minmax(190px, 1fr) minmax(220px, 2fr);
+  gap: 12px;
+  align-items: center;
+  max-width: 720px;
+  margin: 0 auto 14px;
+  text-align: left;
+}
+
+.form-grid-row input,
+.form-grid-row select,
+.form-grid-row textarea {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.form-inline-inputs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.form-confirmation {
+  max-width: 720px;
+  margin: 14px auto;
+  text-align: left;
+}
+
+.form-actions--centered {
+  justify-content: center;
+  margin-bottom: 1rem;
+}
+
+.form-submit {
+  display: block;
+  margin: 12px auto 5px;
+}
+
+.notice {
+  padding: 12px;
+  border-radius: 8px;
+}
+
+.notice--warning {
+  border: 1px solid #d97706;
+  background: #fff7ed;
+  color: #7c2d12;
+}
+
+@media (max-width: 640px) {
+  .form-grid-row {
+    grid-template-columns: 1fr;
+    gap: 5px;
+  }
+}

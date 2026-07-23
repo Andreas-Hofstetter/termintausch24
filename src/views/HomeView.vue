@@ -11,8 +11,8 @@
       <img class="search-button" :src="magGlas" />
     </div> -->
   </div>
-  <BieteView v-if="!suche"/>
-  <SucheView v-if="suche"/>
+  <BieteView v-if="!suche" :user="user"/>
+  <SucheView v-if="suche" :user="user"/>
 </template>
 
 <script>
@@ -30,6 +30,12 @@ export default {
     Contract,
     BieteView,
     SucheView
+  },
+  props: {
+    user:{
+      type: Object,
+      default: null
+    },
   },
   data() {
     return {

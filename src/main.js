@@ -79,6 +79,46 @@ export async function logout(){
 export async function writeAngebot(angebot,status){
   try {
     angebot.status=status
+
+    if (angebot.creatorType === 'kunde') {
+      const providerId = angebot.anbieter?.id
+      if (!providerId) {
+        throw new Error('Für ein Kundenangebot muss ein Unternehmen ausgewählt sein.')
+      }
+      if (angebot.unternehmensbedingungenBestaetigt !== true) {
+        throw new Error('Die Übernahme der Unternehmensbedingungen wurde nicht bestätigt.')
+      }
+
+      const offerRef = doc(collection(db, 'angebote'))
+      await runTransaction(db, async (transaction) => {
+        const providerRef = doc(db, 'anbieter', providerId)
+        const providerSnapshot = await transaction.get(providerRef)
+        if (!providerSnapshot.exists()) {
+          throw new Error('Das ausgewählte Unternehmen existiert nicht mehr.')
+        }
+
+        const provider = providerSnapshot.data()
+        const allowedTransferability = [
+          'termine_uebertragbar',
+          'termine_teilweise_uebertragbar'
+        ]
+        if (!allowedTransferability.includes(provider.uebertragbarkeit)) {
+          throw new Error('Das ausgewählte Unternehmen erlaubt keine Terminübertragung mehr.')
+        }
+
+        transaction.set(offerRef, {
+          ...angebot,
+          uebertragbarkeit: provider.uebertragbarkeit,
+          anbieter: {
+            id: providerSnapshot.id,
+            name: provider.name
+          }
+        })
+      })
+      console.log('Document written with ID: ', offerRef.id)
+      return offerRef
+    }
+
     const docRef = await addDoc(collection(db, "angebote"), angebot);
     console.log("Document written with ID: ", docRef.id);
     return docRef
@@ -223,6 +263,53 @@ export async function getVerifiedAnbieter(){
   }catch(e){
     console.error('getVerifiedAnbieter error', e)
     return []
+  }
+}
+
+export async function getAllAnbieter(){
+  try{
+    const snap = await getDocs(collection(db, 'anbieter'))
+    const list = []
+    snap.forEach((docSnap)=>{
+      list.push({
+        ...docSnap.data(),
+        id: docSnap.id
+      })
+    })
+    return list.sort((a, b) =>
+      (a.name || '').localeCompare(b.name || '', 'de', { sensitivity: 'base' })
+    )
+  }catch(e){
+    console.error('getAllAnbieter error', e)
+    throw e
+  }
+}
+
+export async function getTransferableAnbieter(){
+  try{
+    const anbieterCol = collection(db, 'anbieter')
+    const q = query(
+      anbieterCol,
+      where('uebertragbarkeit', 'in', [
+        'termine_uebertragbar',
+        'termine_teilweise_uebertragbar'
+      ])
+    )
+    const snap = await getDocs(q)
+    const list = []
+    snap.forEach((docSnap)=>{
+      const data = docSnap.data()
+      list.push({
+        ...data,
+        id: docSnap.id
+      })
+    })
+    return list.sort((a, b) =>
+      (a.name || '').localeCompare(b.name || '', 'de', { sensitivity: 'base' })
+    )
+  }catch(e){
+    console.error('getTransferableAnbieter error', e)
+    throw e
   }
 }
 // export async function saveOrder(angebot,anbieterId, angebotId){ //deprecated
