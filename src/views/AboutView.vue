@@ -9,11 +9,15 @@
       manchmal braucht man einen Termin dringend, während dieser für andere leicht entbehrlich ist oder sogar gar nicht wahrgenommen werden kann.
     </p>
     <p>
-      Unsere Plattform bietet eine einfache Möglichkeit, solche Termine weiterzugeben oder zu übernehmen. 
-      Es dürfen nur Termine von Deinstleistern übertragen werden, die der Terminübertragung zugestimmt haben.
+      Unsere Plattform bietet eine einfache Möglichkeit, solche Termine weiterzugeben oder zu übernehmen.
       Die vom Dienstleister gestellten Bedingungen müssen dabei eingehalten werden.
     </p>
     </header>
+    <aside class="disclaimer" role="note">
+      <strong>Wichtig zum Kauf:</strong> Verkauft wird der Anspruch auf den Termin.
+      Der Käufer zahlt den Gesamtpreis (Terminpreis + Basispreis) an den Verkäufer.
+      Der Dienstleister erhält sein Geld weiterhin vom ursprünglichen Kunden und nicht vom Käufer.
+    </aside>
     <div class="cnt">
       <div class="modeSwitch" role="tablist" aria-label="Mehrwert für verschiedene Gruppen">
         <button role="tab" @click="setActiveTab('kaeufer')" :class="{modeChosen: activeTab === 'kaeufer'}">Käufer</button>
@@ -92,7 +96,7 @@
     </div>
 
     <div class="about-footer">
-      <p><strong>Das Ergebnis:</strong> Eine effiziente Kreislaufwirtschaft für Termine, die allen Beteiligten einen Mehrwert bietet und Verschwendung vermeidet.</p>
+      <p><strong>Das Ergebnis:</strong> Eine effiziente Allokation von Zeitfenstern, die Verschwendung vermeidet.</p>
     </div>
   </div>
 </template>

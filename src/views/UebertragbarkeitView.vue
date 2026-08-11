@@ -1,10 +1,10 @@
 <template>
   <div class="page-shell">
     <header class="page-intro">
-      <h2>Übertragbarkeit</h2>
+      <h2>Übertragbarkeit von Terminen</h2>
       <p>
         Hier sehen Sie, ob Termine der aufgeführten Unternehmen auf andere Personen
-        übertragen werden können.
+        übertragen werden können, wenn die vom Unternehmen gestellten Bedingungen erfüllt werden.
       </p>
     </header>
 
@@ -78,13 +78,13 @@ const SUPPORTED_TRANSFERABILITY = [
   },
   {
     value: 'termine_teilweise_uebertragbar',
-    title: 'Teilweise übertragbar',
+    title: 'Termine teilweise übertragbar',
     description: 'Eine Übertragung ist nur bei bestimmten Terminen möglich.',
     color: 'warning'
   },
   {
     value: 'termine_nicht_uebertragbar',
-    title: 'Nicht übertragbar',
+    title: 'Termine nicht übertragbar',
     description: 'Termine können nicht auf andere Personen übertragen werden.',
     color: 'danger'
   },

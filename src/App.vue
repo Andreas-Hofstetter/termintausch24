@@ -81,9 +81,15 @@ export default {
 
 <style scoped>
 #testbanner{
-  color: red; 
+  display: block;
+  width: 100%;
+  padding: 7px 12px;
+  color: #b42318;
+  background: #fff4f2;
+  text-align: center;
+  font-size: 0.82rem;
   font-weight: bold;
-  
+  overflow-wrap: anywhere;
 }
 .nav1 {
   display: flex;
@@ -252,6 +258,21 @@ export default {
     display: none;
   }
  
+}
+
+@media (max-width: 520px) {
+  .nav1 {
+    width: calc(100% - 16px);
+    padding: 10px 12px;
+  }
+
+  .nav-links {
+    display: none;
+  }
+
+  .nav-actions {
+    flex-wrap: nowrap;
+  }
 }
 
 

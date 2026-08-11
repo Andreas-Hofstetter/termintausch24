@@ -37,8 +37,9 @@
     <p v-if="a.test" class="beispielangebot">Beispielangebot</p>
     <p v-else class="beispielangebot">kein Beispielangebot</p>
       <!-- <div style="display: flex; justify-content: space-between; width: 100%;"> -->
-        <div>Basispreis Leistung (€): <span style="color: blue;font-weight: bold;">{{ this.a.basePrice}}</span></div>
-        <div>Preis Termin (€): <span style="color: blue;font-weight: bold;">{{ this.a.price }}</span></div>
+        <div>Leistungspreis (€): <span class="contract-price">{{ this.a.basePrice }}</span></div>
+        <div>Preis des Terminanspruchs (€): <span class="contract-price">{{ this.a.price }}</span></div>
+        <div class="contract-total">Gesamtpreis an den Verkäufer: {{ this.a.fullPrice }} €</div>
       <!-- </div> -->
       <div v-if="this.a.startTimestamp">Start: {{ formatTimestamp(this.a.startTimestamp) }} </div>
       <div>Dauer: {{ this.a.dauer }} Stunden</div>
@@ -115,6 +116,17 @@ import { Calendar,CheckCircle, Euro, Repeat, ArrowRight, Info, Hammer, Key as Lu
       soldSourceLabel(){
         if(!this.a||!this.a.source) return ''
         return this.a.source === 'resold' ? 'Weiterverkauft' : 'Erstverkauf'
+      },
+      isCustomerTransfer(){
+        return this.a?.creatorType === 'kunde' ||
+          this.a?.kundenangebot === true ||
+          (Array.isArray(this.a?.oldBesitzer) && this.a.oldBesitzer.length > 0)
+      },
+      transactionNotice(){
+        const saleNotice = 'Verkauft wird der Anspruch auf den Termin. Der vollständige Gesamtpreis ist an den Verkäufer zu zahlen.'
+        return this.isCustomerTransfer
+          ? `${saleNotice} Der Dienstleister wird weiterhin vom ursprünglichen Kunden bezahlt, nicht vom Käufer.`
+          : saleNotice
       }
     },
     methods: {
@@ -133,7 +145,7 @@ import { Calendar,CheckCircle, Euro, Repeat, ArrowRight, Info, Hammer, Key as Lu
         console.log("Details anzeigen")
         this.modalData = {
           title: this.a.title,
-          text: this.a.more,
+          text: `${this.a.more}\n\n${this.transactionNotice}`,
           confirmText: 'Schließen',
         }
         this.showModal = true
@@ -147,8 +159,8 @@ import { Calendar,CheckCircle, Euro, Repeat, ArrowRight, Info, Hammer, Key as Lu
           this.modalData = {
             title: 'Kauf bestätigen',
             text: `Möchten Sie den Termin '${this.a.title}' für ${this.a.fullPrice}€
-            (${this.a.price}€ Terminpreis + ${this.a.basePrice}€ Basispreis) 
-            kaufen? Sie stimmen dabei den Bedingungen zu, die unter "Details" nachzulesen sind.`,
+            (${this.a.price}€ für den Terminanspruch + ${this.a.basePrice}€ Leistungspreis)
+            kaufen? ${this.transactionNotice} Sie stimmen außerdem den Bedingungen unter "Details" zu.`,
             confirmText: 'Kaufen',
             confirmAction: this.confirmBuy
           }
@@ -174,7 +186,7 @@ import { Calendar,CheckCircle, Euro, Repeat, ArrowRight, Info, Hammer, Key as Lu
       handleResell(){
         this.modalData = {
           title: 'Termin weiterverkaufen',
-          text: 'Geben Sie Ihren gewünschten Verkaufspreis ein und bestätigen Sie, um den Termin verbindlich zum Verkauf anzubieten.',
+          text: 'Geben Sie den Preis für den Terminanspruch ein. Beim Verkauf erhalten Sie den vollständigen Gesamtpreis vom Käufer. Die Zahlungspflicht gegenüber dem Dienstleister bleibt beim ursprünglichen Kunden.',
           showInput: true,
           inputType: 'number',
           inputPlaceholder: 'Verkaufspreis in €',
@@ -232,6 +244,7 @@ import { Calendar,CheckCircle, Euro, Repeat, ArrowRight, Info, Hammer, Key as Lu
           alert("Bitte geben Sie einen gültigen Preis ein.");
           return;
         }
+        else{return}
         if(user&&confirm(`Termin zu angegebenem Preis (${newPrice}€) verkaufen?"`)===true){
           const angebot = { ...this.a, price: Number(normalizedPrice)};
           if(!angebot.oldBesitzer){angebot.oldBesitzer=[]}

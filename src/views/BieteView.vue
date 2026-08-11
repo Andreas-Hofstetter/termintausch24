@@ -115,14 +115,28 @@
         </div>
 
         <div class="form-grid-row">
-          <label for="offer-base-price">Basispreis der Dienstleistung (€):</label>
+          <label for="offer-base-price">Leistungspreis (€):</label>
           <input id="offer-base-price" v-model="basePrice" type="number" min="0" step="0.01" />
         </div>
 
         <div class="form-grid-row">
-          <label for="offer-price">Preis des Termins (€):</label>
+          <label for="offer-price">Preis des Terminanspruchs (€):</label>
           <input id="offer-price" v-model="price" type="number" step="0.01" />
         </div>
+
+        <aside class="disclaimer" role="note">
+          <span v-if="isCustomerOffer">
+            Verkauft wird der Anspruch auf den Termin. Der Käufer zahlt Ihnen als Verkäufer
+            den vollständigen Gesamtpreis aus Leistungspreis und Preis des Terminanspruchs.
+            Der Dienstleister wird weiterhin von Ihnen als ursprünglichem Kunden bezahlt,
+            nicht vom Käufer.
+          </span>
+          <span v-else>
+            Verkauft wird der Anspruch auf den Termin. Da Sie den Termin als Dienstleister
+            selbst anbieten, sind Sie zugleich Verkäufer und erhalten den vollständigen
+            Gesamtpreis vom Käufer.
+          </span>
+        </aside>
 
         <div class="form-grid-row">
           <label for="offer-details">Details:</label>
@@ -145,7 +159,7 @@
         <label class="form-confirmation">
           <input v-model="confirmTerms" type="checkbox" />
           <span>
-            Ich bestätige, dass ich Veranstalter des Termins bin oder die ausdrückliche
+            Ich bestätige, dass ich Veranstalter des Termins bin oder die
             Erlaubnis des Veranstalters zur Weitergabe habe.
           </span>
         </label>

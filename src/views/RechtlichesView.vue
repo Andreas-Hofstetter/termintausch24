@@ -38,12 +38,15 @@
     
     <h3>§4 Vertragsschluss und Vermittlung</h3>
     <p><strong>4.1</strong> Der Plattformbetreiber vermittelt ausschließlich zwischen den Nutzern. Der eigentliche Kaufvertrag kommt zwischen Käufer und Verkäufer zustande.</p>
-    <p><strong>4.2</strong> Der Vertrag kommt durch die Bestätigung des Kaufs durch den Käufer und die Übertragung der Terminberechtigung zustande.</p>
+    <p><strong>4.2</strong> Gegenstand des Verkaufs ist der Anspruch auf den angebotenen Termin. Der Vertrag kommt durch die Bestätigung des Kaufs durch den Käufer und die Übertragung dieses Terminanspruchs zustande.</p>
     <p><strong>4.3</strong> Die im jeweiligen Terminangebot unter „Details“ angegebenen Bedingungen (z. B. Region, Leistungsumfang, Einschränkungen) werden Bestandteil des Vertrags zwischen Anbieter und Erwerber. Die Leistungspflicht besteht nur im Rahmen dieser Bedingungen.</p>
+    <p><strong>4.4</strong> Bei einem von einem Kunden weitergegebenen Termin bleibt das ursprüngliche Vertrags- und Zahlungsverhältnis mit dem Dienstleister bestehen. Der ursprüngliche Kunde bleibt gegenüber dem Dienstleister zahlungspflichtig; der Käufer tritt nicht als Zahlungsschuldner des Dienstleisters an seine Stelle.</p>
     
     <h3>§5 Preise und Zahlungsbedingungen</h3>
-    <p><strong>5.1</strong> Die Zahlung erfolgt direkt zwischen den Vertragsparteien.</p>
-    <p><strong>5.2</strong> Der Plattformbetreiber erhebt keine Vermittlungsgebühren.</p>
+    <p><strong>5.1</strong> Der Käufer zahlt den vollständigen im Angebot ausgewiesenen Gesamtpreis direkt an den Verkäufer. Der Gesamtpreis setzt sich aus dem ausgewiesenen Leistungspreis und dem Preis des Terminanspruchs zusammen.</p>
+    <p><strong>5.2</strong> Bei einem weitergegebenen Kundentermin erhält der Dienstleister die ihm zustehende Zahlung weiterhin vom ursprünglichen Kunden und nicht vom Käufer. Der Käufer schuldet dem Dienstleister keine zusätzliche Zahlung.</p>
+    <p><strong>5.3</strong> Bietet ein Dienstleister einen eigenen Termin selbst an, ist der Dienstleister zugleich Verkäufer und erhält den vollständigen Gesamtpreis vom Käufer.</p>
+    <p><strong>5.4</strong> Der Plattformbetreiber erhebt keine Vermittlungsgebühren.</p>
     
     <h3>§6 Pflichten der Nutzer</h3>
     <p><strong>6.1</strong> Nutzer sind verpflichtet, nur berechtigte Termine anzubieten.</p>
