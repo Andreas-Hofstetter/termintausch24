@@ -26,9 +26,13 @@ const routes = [
     component: () => import('../views/MeinsView.vue')
   },
   {
+    path: '/uebertragbarkeit',
+    name: 'uebertragbarkeit',
+    component: () => import('../views/UebertragbarkeitView.vue')
+  },
+  {
     path: '/partner',
-    name: 'partner',
-    component: () => import('../views/PartnerView.vue')
+    redirect: { name: 'uebertragbarkeit' }
   },
   {
     path: '/rechtliches',

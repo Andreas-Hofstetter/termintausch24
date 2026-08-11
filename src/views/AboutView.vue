@@ -10,6 +10,8 @@
     </p>
     <p>
       Unsere Plattform bietet eine einfache Möglichkeit, solche Termine weiterzugeben oder zu übernehmen. 
+      Es dürfen nur Termine von Deinstleistern übertragen werden, die der Terminübertragung zugestimmt haben.
+      Die vom Dienstleister gestellten Bedingungen müssen dabei eingehalten werden.
     </p>
     </header>
     <div class="cnt">

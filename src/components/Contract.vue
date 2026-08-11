@@ -13,7 +13,7 @@
             <div>
               <button class="btn-details" @click="closeModal">{{ modalData.cancelText || 'Abbrechen' }}</button>
               <button v-if="modalData.confirmAction" class="btn" @click="modalData.confirmAction" 
-                      :disabled="modalData.showInput && (!inputValue || inputValue <= 0)">
+                      :disabled="modalData.showInput && !inputValue">
                 {{ modalData.confirmText }}
               </button>
             </div>     
@@ -189,7 +189,7 @@ import { Calendar,CheckCircle, Euro, Repeat, ArrowRight, Info, Hammer, Key as Lu
         const user = getAuth().currentUser
         const normalizedPrice = parseFloat(this.inputValue)
         
-        if (isNaN(normalizedPrice) || normalizedPrice <= 0) {
+        if (isNaN(normalizedPrice)) {
           alert("Bitte geben Sie einen gültigen Preis ein.");
           return;
         }
@@ -228,12 +228,10 @@ import { Calendar,CheckCircle, Euro, Repeat, ArrowRight, Info, Hammer, Key as Lu
         const newPrice=prompt("verlangten Preis angeben")
         const normalizedPrice = parseFloat(newPrice.replace(',', '.'));
         console.log("Neuer Preis: ", normalizedPrice);
-        if(normalizedPrice){
-          if (isNaN(normalizedPrice) || normalizedPrice <= 0) {
+        if (isNaN(normalizedPrice)) {
           alert("Bitte geben Sie einen gültigen Preis ein.");
           return;
-          }
-        }else{return}
+        }
         if(user&&confirm(`Termin zu angegebenem Preis (${newPrice}€) verkaufen?"`)===true){
           const angebot = { ...this.a, price: Number(normalizedPrice)};
           if(!angebot.oldBesitzer){angebot.oldBesitzer=[]}

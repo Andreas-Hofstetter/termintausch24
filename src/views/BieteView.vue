@@ -121,7 +121,7 @@
 
         <div class="form-grid-row">
           <label for="offer-price">Preis des Termins (€):</label>
-          <input id="offer-price" v-model="price" type="number" min="0" step="0.01" />
+          <input id="offer-price" v-model="price" type="number" step="0.01" />
         </div>
 
         <div class="form-grid-row">
@@ -316,7 +316,7 @@ export default {
 
       if (hasInvalidValue) return 'Bitte füllen Sie alle Felder aus!'
       if (Number(offer.dauer) <= 0) return 'Die Dauer muss größer als 0 sein.'
-      if (offer.price < 0 || offer.basePrice < 0) return 'Preise dürfen nicht negativ sein.'
+      if (offer.basePrice < 0) return 'Der Basispreis darf nicht negativ sein.'
       if (offer.startTimestamp.toString() === 'Invalid Date') {
         return 'Bitte geben Sie einen gültigen Startzeitpunkt an.'
       }

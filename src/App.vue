@@ -1,4 +1,5 @@
 ﻿<template>
+  <p3 id="testbanner">Website im Testmodus, Angebote sind (noch) nicht echt!</p3>
   <nav class="nav1 nav-card">
     <div class="nav-brand">
       <img class="brand-logo" src="/favicon2.ico" alt="Futures Logo" />
@@ -22,7 +23,7 @@
       
     </div>
   </nav>
-  <p3 id="testbanner">Website im Testmodus, Angebote sind (noch) nicht echt!</p3>
+
   <div v-if="showMobileMenu" class="mobile-nav" @click.self="closeMobileMenu">
     <router-link @click="closeMobileMenu" to="/">Home</router-link>
     <router-link @click="closeMobileMenu" to="/meins">Meins</router-link>

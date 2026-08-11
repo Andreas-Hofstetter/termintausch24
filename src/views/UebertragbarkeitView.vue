@@ -79,7 +79,7 @@ const SUPPORTED_TRANSFERABILITY = [
   {
     value: 'termine_teilweise_uebertragbar',
     title: 'Teilweise übertragbar',
-    description: 'Eine Übertragung ist nur unter bestimmten Bedingungen möglich.',
+    description: 'Eine Übertragung ist nur bei bestimmten Terminen möglich.',
     color: 'warning'
   },
   {
