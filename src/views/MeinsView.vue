@@ -3,6 +3,8 @@
   <div class="cnt">
     <div class="modeSwitch" role="tablist" aria-label="Navigation">
       <button role="tab" @click="setActiveTab('gekauft')" :class="{modeChosen: activeTab === 'gekauft'}">Gekauft</button>
+      <button role="tab" @click="setActiveTab('gesuche')" :class="{modeChosen: activeTab === 'gesuche'}">Gesuche</button>
+      <button role="tab" @click="setActiveTab('angeboten')" :class="{modeChosen: activeTab === 'angeboten'}">Angeboten</button>
       <button role="tab" @click="setActiveTab('verkauft')" :class="{modeChosen: activeTab === 'verkauft'}">Verkauft</button>
       <button role="tab" @click="setActiveTab('profil')" :class="{modeChosen: activeTab === 'profil'}">Dienstleisterprofil</button>
     </div>
@@ -15,11 +17,8 @@
 
   <!-- SHARED LOGIN PROMPT -->
   <div v-else-if="!loggedIn">
-  <br/>
-    <div>Nicht eingeloggt!</div>
-    <div class="filtern" @click="handleLogin" :disabled="loggingIn">
-      {{ loggingIn ? 'Wird eingeloggt...' : 'Login' }}
-    </div>
+    <br />
+    <div>Nicht eingeloggt! Unter „Login“ in der Navigationsleiste können Sie sich einloggen.</div>
   </div>
 
   <!-- CONTENT WHEN LOGGED IN -->
@@ -46,9 +45,67 @@
           v-for="angebot in gekaufteAngebote" 
           :key="angebot.id" 
           :a="angebot" 
-          :inView="1" 
-          :uid="userId"
+          :inView="1"
         />
+      </div>
+    </div>
+
+    <div v-if="activeTab === 'gesuche'">
+      <h3>Ihre Gesuche:</h3>
+      <div v-if="loadingGesuche" class="loading">Gesuche werden geladen …</div>
+      <div v-else-if="errorGesuche" class="error">
+        {{ errorGesuche }}
+        <button class="btn-details" type="button" @click="loadGesucheData">Erneut versuchen</button>
+      </div>
+      <div v-else-if="meineGesuche.length === 0" class="empty-subsection">Sie haben noch kein Gesuch eingestellt.</div>
+      <div v-else class="my-requests">
+        <section v-for="request in meineGesuche" :key="request.id" class="my-request">
+          <div class="request-summary">
+            <GesuchCard :gesuch="request" :show-action="false" />
+            <div class="request-status">
+              Status: <strong>{{ requestStatusLabel(request.status) }}</strong>
+              <button
+                v-if="request.status === 'aktiv'"
+                class="btn-details"
+                type="button"
+                @click="withdrawRequest(request)"
+              >Gesuch zurückziehen</button>
+            </div>
+          </div>
+
+          <div class="request-offers">
+            <h4>Eingegangene Terminangebote</h4>
+            <div v-if="visibleRequestOffers(request).length === 0" class="empty-subsection">Noch kein Termin angeboten.</div>
+            <div v-else class="angeboteContainer">
+              <Contract
+                v-for="offer in visibleRequestOffers(request)"
+                :key="offer.id"
+                :a="offer"
+                :in-view="2"
+              >
+                <template v-if="request.status === 'aktiv' && offer.status === 'vorgeschlagen'">
+                  <button class="btn" type="button" @click="acceptRequestOffer(request, offer)">Annehmen &amp; kaufen</button>
+                  <button class="btn-details" type="button" @click="rejectRequestOffer(offer)">Ablehnen</button>
+                </template>
+              </Contract>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <div v-if="activeTab === 'angeboten'">
+      <h3>Ihre aktiven Angebote:</h3>
+      <div v-if="loadingAngeboten" class="loading">Lade Ihre Angebote...</div>
+      <div v-else-if="errorAngeboten" class="error">
+        {{ errorAngeboten }}
+        <button @click="loadAngebotenData" class="btn-retry">Erneut versuchen</button>
+      </div>
+      <div v-else-if="angeboteneAngebote.length === 0" class="empty-subsection">
+        Derzeit nichts angeboten.
+      </div>
+      <div v-else class="angeboteContainer">
+        <Contract v-for="angebot in angeboteneAngebote" :key="angebot.id" :a="angebot" :inView="2" />
       </div>
     </div>
 
@@ -81,21 +138,33 @@
     <!-- PROFIL CONTENT -->
     <div v-if="activeTab === 'profil'" class="wrapper">
       <h3>Mein Dienstleisterprofil</h3>
-      <ProfileComponent @saved="handleProfileSaved" />
+      <ProfileComponent />
     </div>
   </div>
 </template>
 
 <script>
 import { getAuth, onAuthStateChanged } from "firebase/auth";
-import { subscribeToWarenkorb, login, getVerkauft1, getVerkauft2 } from "@/main";
+import {
+  acceptGesuchAngebot,
+  getGesuchAngebote,
+  getMyGesuche,
+  rejectGesuchAngebot,
+  subscribeToWarenkorb,
+  getAngeboten,
+  getVerkauft1,
+  getVerkauft2,
+  withdrawGesuch
+} from "@/main";
 import Contract from "@/components/Contract.vue";
+import GesuchCard from "@/components/GesuchCard.vue";
 import ProfileComponent from "@/components/Profilform.vue";
 
 export default {
   name: 'MeinsView',
   components: {
     Contract,
+    GesuchCard,
     ProfileComponent
   },
   data() {
@@ -106,7 +175,6 @@ export default {
       // Auth States
       authChecking: true,
       loggedIn: false,
-      loggingIn: false,
       userId: null,
       
       // Gekauft States
@@ -114,6 +182,14 @@ export default {
       loadingGekauft: false,
       errorGekauft: null,
       unsubscribeWarenkorb: null,
+
+      meineGesuche: [],
+      loadingGesuche: false,
+      errorGesuche: null,
+
+      angeboteneAngebote: [],
+      loadingAngeboten: false,
+      errorAngeboten: null,
       
       // Verkauft States
       createdAngebote: [],
@@ -136,6 +212,10 @@ export default {
       if (this.loggedIn) {
         if (tab === 'gekauft' && this.gekaufteAngebote.length === 0) {
           this.setupWarenkorbSubscription();
+        } else if (tab === 'gesuche' && this.meineGesuche.length === 0) {
+          this.loadGesucheData();
+        } else if (tab === 'angeboten' && this.angeboteneAngebote.length === 0) {
+          this.loadAngebotenData();
         } else if (tab === 'verkauft' && this.createdAngebote.length === 0 && this.resoldAngebote.length === 0) {
           this.loadVerkauftData();
         }
@@ -154,11 +234,14 @@ export default {
         if (user) {
           this.loggedIn = true;
           this.userId = user.uid;
-          this.loggingIn = false;
           
           // Initial data loading basierend auf aktuellem Tab
           if (this.activeTab === 'gekauft') {
             this.setupWarenkorbSubscription();
+          } else if (this.activeTab === 'gesuche') {
+            this.loadGesucheData();
+          } else if (this.activeTab === 'angeboten') {
+            this.loadAngebotenData();
           } else if (this.activeTab === 'verkauft') {
             this.loadVerkauftData();
           }
@@ -166,7 +249,6 @@ export default {
         } else {
           this.loggedIn = false;
           this.userId = null;
-          this.loggingIn = false;
           this.resetData();
         }
       });
@@ -174,6 +256,8 @@ export default {
 
     resetData() {
       this.gekaufteAngebote = [];
+      this.meineGesuche = [];
+      this.angeboteneAngebote = [];
       this.createdAngebote = [];
       this.resoldAngebote = [];
       this.cleanupSubscriptions();
@@ -213,6 +297,81 @@ export default {
       }
     },
 
+    requestStatusLabel(status) {
+      return {
+        aktiv: 'Aktiv',
+        erfuellt: 'Erfüllt',
+        zurueckgezogen: 'Zurückgezogen',
+        abgelaufen: 'Abgelaufen'
+      }[status] || status;
+    },
+
+    visibleRequestOffers(request) {
+      return (request.offers || []).filter(offer =>
+        offer.status === 'vorgeschlagen' || offer.id === request.acceptedOfferId
+      );
+    },
+
+    async loadGesucheData() {
+      this.loadingGesuche = true;
+      this.errorGesuche = null;
+      try {
+        const requests = await getMyGesuche();
+        this.meineGesuche = await Promise.all(requests.map(async request => ({
+          ...request,
+          offers: await getGesuchAngebote(request.id)
+        })));
+      } catch (error) {
+        console.error('Fehler beim Laden der Gesuche:', error);
+        this.errorGesuche = 'Die Gesuche konnten nicht geladen werden.';
+      } finally {
+        this.loadingGesuche = false;
+      }
+    },
+
+    async withdrawRequest(request) {
+      if (!window.confirm(`Gesuch „${request.title}“ wirklich zurückziehen?`)) return;
+      try {
+        await withdrawGesuch(request.id);
+        await this.loadGesucheData();
+      } catch (error) {
+        window.alert(error.message || 'Das Gesuch konnte nicht zurückgezogen werden.');
+      }
+    },
+
+    async rejectRequestOffer(offer) {
+      try {
+        await rejectGesuchAngebot(offer.id);
+        await this.loadGesucheData();
+      } catch (error) {
+        window.alert(error.message || 'Das Angebot konnte nicht abgelehnt werden.');
+      }
+    },
+
+    async acceptRequestOffer(request, offer) {
+      if (!window.confirm(`Termin „${offer.title}“ für ${offer.fullPrice} € annehmen und kaufen?`)) return;
+      const result = await acceptGesuchAngebot(offer.id);
+      if (!result.success) {
+        window.alert(result.error);
+        return;
+      }
+      await this.loadGesucheData();
+      window.alert(`Das Gesuch „${request.title}“ wurde erfüllt.`);
+    },
+
+    async loadAngebotenData() {
+      this.loadingAngeboten = true;
+      this.errorAngeboten = null;
+      try {
+        this.angeboteneAngebote = await getAngeboten();
+      } catch (error) {
+        console.error("Error loading angeboten data:", error);
+        this.errorAngeboten = "Fehler beim Laden der Angebote";
+      } finally {
+        this.loadingAngeboten = false;
+      }
+    },
+
     // VERKAUFT METHODS
     async loadVerkauftData() {
       if (!this.userId) return;
@@ -238,28 +397,6 @@ export default {
 
     retryVerkauft() {
       this.loadVerkauftData();
-    },
-
-    // PROFIL METHODS
-    handleProfileSaved(profileData) {
-      console.log('Profil gespeichert:', profileData);
-    },
-
-    // SHARED METHODS
-    async handleLogin() {
-      try {
-        this.loggingIn = true;
-        this.errorGekauft = null;
-        this.errorVerkauft = null;       
-        console.log("Starting login process...");
-        await login();
-      } catch (error) {
-        console.error("Login error:", error);
-        const errorMsg = "Login fehlgeschlagen: " + error.message;
-        this.errorGekauft = errorMsg;
-        this.errorVerkauft = errorMsg;
-        this.loggingIn = false;
-      }
     }
   }
 }
@@ -270,5 +407,18 @@ export default {
   margin: 0 auto;
   padding: 1rem;
   background-color: var(--bg);
+}
+.my-requests { display: grid; gap: 22px; }
+.my-request {
+  padding: 18px;
+  border: 1px solid var(--soft-border);
+  border-radius: var(--card-radius);
+  background: var(--surface);
+}
+.request-summary { display: flex; align-items: flex-start; justify-content: center; gap: 16px; }
+.request-status { display: grid; gap: 10px; min-width: 180px; padding: 12px; text-align: left; }
+.request-offers { margin-top: 18px; }
+@media (max-width: 680px) {
+  .request-summary { align-items: center; flex-direction: column; }
 }
 </style>

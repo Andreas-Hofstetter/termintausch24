@@ -27,8 +27,9 @@
         style="position: absolute; top: 8px; right: 8px" 
       />
       </span>
-      <br/>
-      <!-- <img class="cardPic" :src="imageUrl" alt="img" /> -->
+      <div v-if="a.marketMode === 'request'" class="targeted-offer">
+        Auf Gesuch · {{ requestOfferStatus }}
+      </div>
       <div class="contractTitle">{{ this.a.title }}</div>
       <div :class="['category-pill', catKey]" title="Kategorie">
         <component :is="catIcon" class="icon" v-if="catIcon" />
@@ -36,17 +37,20 @@
       </div>
     <p v-if="a.test" class="beispielangebot">Beispielangebot</p>
     <p v-else class="beispielangebot">kein Beispielangebot</p>
-      <!-- <div style="display: flex; justify-content: space-between; width: 100%;"> -->
-        <div>Leistungspreis (€): <span class="contract-price">{{ this.a.basePrice }}</span></div>
+        <div>Basispreis der Leistung (€): <span class="contract-price">{{ this.a.basePrice }}</span></div>
         <div>Preis des Terminanspruchs (€): <span class="contract-price">{{ this.a.price }}</span></div>
-        <div class="contract-total">Gesamtpreis an den Verkäufer: {{ this.a.fullPrice }} €</div>
-      <!-- </div> -->
+        <div class="contract-total">Gesamtpreis: {{ this.a.fullPrice }} €</div>
       <div v-if="this.a.startTimestamp">Start: {{ formatTimestamp(this.a.startTimestamp) }} </div>
       <div>Dauer: {{ this.a.dauer }} Stunden</div>
       <div v-if="this.a.soldAt">Verkauft am: {{ soldAtLabel }}</div>
       <div v-if="this.a.source">Ursprung: {{ soldSourceLabel }}</div>
-      <div v-if="this.a.anbieter!=null">Anbieter: 
-        <RouterLink v-bind:to="{name:'view-Anbieter', params:{anbieterId:this.a.anbieter.id}}">{{ this.a.anbieter["name"] }}</RouterLink></div>
+      <div v-if="a.anbieter">
+        Anbieter:
+        <RouterLink :to="{ name: 'view-Anbieter', params: { anbieterId: a.anbieter.id } }">
+          {{ a.anbieter.name }}
+        </RouterLink>
+        <span v-if="a.nichtGelistetesUnternehmen"> (nicht verifiziert)</span>
+      </div>
       <div v-if="this.a.privat">Privates Angebot</div>
       <div v-if="!this.a.privat">Geschäftliches Angebot</div>
       <div>{{ "Region: "+a.region }}</div>
@@ -60,28 +64,24 @@
   </template>
 <script>
 /* eslint-disable */
-  import {saveOrder,login, writeAngebot, deleteAngebot, updateAngebot, saveOrderSafe} from '@/main';
+  import {login, updateAngebot, saveOrderSafe} from '@/main';
   import {getAuth} from "firebase/auth";
   import "../assets/carticon.png"
   import router from '@/router';
-import { RouterLink } from 'vue-router';
 import ICard from './iCard.vue'
-import { Calendar,CheckCircle, Euro, Repeat, ArrowRight, Info, Hammer, Key as LucideKey, Ticket, Utensils, Tag } from 'lucide-vue-next'
+import { CheckCircle, Hammer, Key as LucideKey, Ticket, Utensils, Tag } from 'lucide-vue-next'
   export default {
     name: 'AngebotTemplate',
     components:{
       ICard,
-      Calendar, Hammer, LucideKey, Ticket, Utensils, Tag, CheckCircle
+      Hammer, LucideKey, Ticket, Utensils, Tag, CheckCircle
     },
     props: {
       a:Object,
-      inView:Number,
-      uid:String
+      inView:Number
     },
     data(){
       return{
-        showDetails:false,
-        imageUrl:"https://cdn.pixabay.com/photo/2015/05/17/13/04/olives-770968_1280.jpg",//unnecesssary now
         inputValue: null,//for resell price
         showModal: false,
         modalData: {}
@@ -127,6 +127,13 @@ import { Calendar,CheckCircle, Euro, Repeat, ArrowRight, Info, Hammer, Key as Lu
         return this.isCustomerTransfer
           ? `${saleNotice} Der Dienstleister wird weiterhin vom ursprünglichen Kunden bezahlt, nicht vom Käufer.`
           : saleNotice
+      },
+      requestOfferStatus(){
+        return {
+          vorgeschlagen: 'Entscheidung offen',
+          verkauft: 'Angenommen',
+          abgelehnt: 'Abgelehnt'
+        }[this.a?.status] || this.a?.status || ''
       }
     },
     methods: {
@@ -217,44 +224,20 @@ import { Calendar,CheckCircle, Euro, Repeat, ArrowRight, Info, Hammer, Key as Lu
           angebot.status="angeboten"
           await updateAngebot(this.a.id, angebot)
         }
-      },
-      async saveOrLog(){ 
-        if(getAuth().currentUser===null){ 
-          if(confirm("Sie sind nicht eingeloggt! Jetzt einloggen?")){
-          await login() 
-          return}
-        } else{
-          if(confirm("Termin zu angegebenem Preis und Bedingungen (Unter \"Details\" nachzulesen) kaufen?")===true){
-            try{
-            const result=await saveOrderSafe(this.a.id)
-            if(result.success){
-              console.log("Kauf erfolgreich!")
-              router.push("/meins")
-            }else{alert(result.error)}}catch(e){
-              alert("Fehler beim Kauf: "+e)
-            }
-          }
-        }
-      },async resell(){
-        const user=getAuth().currentUser
-        const newPrice=prompt("verlangten Preis angeben")
-        const normalizedPrice = parseFloat(newPrice.replace(',', '.'));
-        console.log("Neuer Preis: ", normalizedPrice);
-        if (isNaN(normalizedPrice)) {
-          alert("Bitte geben Sie einen gültigen Preis ein.");
-          return;
-        }
-        else{return}
-        if(user&&confirm(`Termin zu angegebenem Preis (${newPrice}€) verkaufen?"`)===true){
-          const angebot = { ...this.a, price: Number(normalizedPrice)};
-          if(!angebot.oldBesitzer){angebot.oldBesitzer=[]}
-          angebot.oldBesitzer.push(angebot.besitzer)
-          if(!angebot.oldPrices){angebot.oldPrices=[]}
-          angebot.oldPrices.push(normalizedPrice)
-          angebot.status="angeboten"
-          await updateAngebot(this.a.id,angebot)
-        }
       }
     }
   }
 </script>
+
+<style scoped>
+.targeted-offer {
+  display: inline-flex;
+  margin: 0 0 8px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(112, 106, 228, 0.08);
+  color: var(--primary-600);
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+</style>

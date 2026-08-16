@@ -1,6 +1,18 @@
 <template>
 <!-- eslint-disable -->
-  <div class="searchDiv">
+  <div class="cnt">
+    <div class="modeSwitch sub-mode" role="tablist" aria-label="Termin suchen">
+      <button role="tab" :class="{ modeChosen: activeMode === 'offers' }" @click="activeMode = 'offers'">Angebote finden</button>
+      <button role="tab" :class="{ modeChosen: activeMode === 'request' }" @click="activeMode = 'request'">Gesuch einstellen</button>
+    </div>
+  </div>
+  <GesuchForm
+    v-if="activeMode === 'request'"
+    :user="user"
+    :initial-criteria="requestCriteria"
+    @created="handleRequestCreated"
+  />
+  <div v-show="activeMode === 'offers'" class="searchDiv">
     <form><div style="display: inline-block;">ab: </div><input v-model="date" type="date"  style="display: inline-block;"><input  type="time" v-model="time" style="display: inline-block;"></form>
     <form><div style="display: inline-block;">bis: </div><input v-model="date2" type="date"  style="display: inline-block;"><input  type="time" v-model="time2" style="display: inline-block;"></form>
     <form><div style="display: inline-block;">Niedrigster Gesamtpreis: </div><input v-model="minPrice" style="display: inline-block;"></form>
@@ -22,7 +34,11 @@
       </select></form>
       <div @click="filterAngebote" class="modeChosen filtern">Filtern</div>
   </div>
-  <div class="angeboteContainer">
+  <div v-if="activeMode === 'offers' && angebote.length === 0" class="empty-subsection request-cta">
+    <p>Kein passender Termin gefunden.</p>
+    <button class="btn" type="button" @click="activeMode = 'request'">Gesuch mit diesen Kriterien einstellen</button>
+  </div>
+  <div v-show="activeMode === 'offers' && angebote.length > 0" class="angeboteContainer">
     <Contract v-for="(a,key) in angebote" :key=key :a="a" :inView="0"/>
   </div>
 
@@ -32,10 +48,18 @@
 import {} from '@/main';
 import {readAngebote, getData} from "../main.js"
 import Contract from '../components/Contract.vue';
+import GesuchForm from '../components/GesuchForm.vue';
 export default {
 name: 'BieteView',
 components:{
-    Contract
+    Contract,
+    GesuchForm
+},
+props: {
+  user: {
+    type: Object,
+    default: null
+  }
 },
 data(){
   const datum = new Date().toISOString().split('T')
@@ -43,7 +67,8 @@ data(){
   console.log("test")
   console.log(datum2)
     return{
-    
+
+    activeMode: 'offers',
     maxPrice: 10000,
     minPrice:0,
     plz: null,
@@ -61,10 +86,26 @@ data(){
     selectedProvider:"Alle",
     }
 },
+computed: {
+  requestCriteria(){
+    return {
+      fromDate: this.date,
+      fromTime: this.time,
+      untilDate: this.date2,
+      untilTime: this.time2,
+      maxPrice: this.maxPrice,
+      region: this.selectedRegion,
+      category: this.selectedCategory
+    }
+  }
+},
   async beforeMount(){
     this.filterAngebote()
   },
   methods: {
+    handleRequestCreated(){
+      this.activeMode = 'offers'
+    },
     async filterAngebote(){
       const result = await getData(this.maxPrice,this.minPrice,this.selectedRegion,this.selectedCategory,this.date,this.time,this.date2,this.time2)
       const providerNames = [...new Set(result
@@ -79,3 +120,7 @@ data(){
   }
 }
 </script>
+<style scoped>
+.sub-mode { margin-bottom: 20px; }
+.request-cta p { margin-top: 0; }
+</style>

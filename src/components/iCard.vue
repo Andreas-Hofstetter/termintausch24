@@ -36,11 +36,7 @@ export default {
   flex-direction: column;
   width: 100%;
   max-width: 360px;
-  background: #fff;
-  border: 1px solid rgba(15,23,42,0.06);
-  border-radius: 10px;
   padding: 12px 14px;
-  box-shadow: 0 6px 18px rgba(2,6,23,0.06);
   color: #0f172a;
 }
 

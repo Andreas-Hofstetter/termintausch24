@@ -30,7 +30,7 @@
             </div>            
             <!-- Not Logged In -->
             <div v-else-if="!loggedIn" class="login-prompt">
-                <button class="btn-login" @click="handleLogin" :disabled="loggingIn">
+                <button class="btn btn-login" @click="handleLogin" :disabled="loggingIn">
                     {{ loggingIn ? 'Wird eingeloggt...' : 'Zum Kommentieren einloggen' }}
                 </button>
             </div>            
@@ -161,30 +161,3 @@ export default {
     }
 }
 </script>
-
-<style scoped>
-.comment-section {
-    margin: 1rem 0;
-    padding: 1rem;
-    background: var(--surface);
-    border-radius: var(--card-radius);
-    border: 1px solid var(--soft-border);
-}
-
-.comment-form {
-    display: flex;
-    gap: 0.5rem;
-    align-items: center;
-}
-
-.comment-form input {
-    flex: 1;
-    padding: 0.5rem;
-    border: 1px solid var(--soft-border);
-    border-radius: 6px;
-}
-
-.login-prompt {
-    text-align: center;
-}
-</style>

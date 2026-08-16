@@ -76,17 +76,41 @@ export async function logout(){
 }
 
 //TODO: allgemeines Problem: angebote nicht aktuell=>gleichzeitige Order möglich!
-export async function writeAngebot(angebot,status){
+export async function writeAngebot(angebot,status,newProvider){
   try {
     angebot.status=status
 
     if (angebot.creatorType === 'kunde') {
+      if (angebot.nichtGelistetesUnternehmen === true) {
+        const requiredProfileFields = ['name', 'email', 'hauptsitz', 'telefon']
+        const profileIncomplete = requiredProfileFields.some(
+          field => !newProvider?.[field]?.trim()
+        )
+        if (profileIncomplete) {
+          throw new Error('Das Dienstleisterprofil muss vollständig sein.')
+        }
+        const providerRef = doc(collection(db, 'anbieter'))
+        const offerRef = doc(collection(db, 'angebote'))
+        await runTransaction(db, async transaction => {
+          transaction.set(providerRef, {
+            name: newProvider.name.trim(),
+            email: newProvider.email.trim(),
+            hauptsitz: newProvider.hauptsitz.trim(),
+            telefon: newProvider.telefon.trim(),
+            creator: angebot.creator,
+            verified: false
+          })
+          transaction.set(offerRef, {
+            ...angebot,
+            anbieter: { id: providerRef.id, name: newProvider.name.trim() }
+          })
+        })
+        return offerRef
+      }
+
       const providerId = angebot.anbieter?.id
       if (!providerId) {
         throw new Error('Für ein Kundenangebot muss ein Unternehmen ausgewählt sein.')
-      }
-      if (angebot.unternehmensbedingungenBestaetigt !== true) {
-        throw new Error('Die Übernahme der Unternehmensbedingungen wurde nicht bestätigt.')
       }
 
       const offerRef = doc(collection(db, 'angebote'))
@@ -108,7 +132,6 @@ export async function writeAngebot(angebot,status){
 
         transaction.set(offerRef, {
           ...angebot,
-          uebertragbarkeit: provider.uebertragbarkeit,
           anbieter: {
             id: providerSnapshot.id,
             name: provider.name
@@ -159,6 +182,170 @@ export async function getData(maxPrice,minPrice,region,category,date1,time1,date
       })
     return angeboteDaten;
   }catch(e){alert(e);console.log(e)}
+}
+
+function toDate(value) {
+  if (!value) return null
+  return typeof value.toDate === 'function' ? value.toDate() : new Date(value)
+}
+
+export async function writeGesuch(gesuch) {
+  const userId = getUserId()
+  if (!userId) throw new Error('Bitte loggen Sie sich zuerst ein.')
+
+  const request = {
+    ...gesuch,
+    creatorId: userId,
+    status: 'aktiv',
+    createdAt: new Date()
+  }
+  return addDoc(collection(db, 'gesuche'), request)
+}
+
+export async function getGesuche(filters = {}) {
+  const snapshot = await getDocs(query(
+    collection(db, 'gesuche'),
+    where('status', '==', 'aktiv')
+  ))
+  const now = new Date()
+  const minBudget = Number(filters.minBudget) || 0
+  const appointmentDate = filters.appointmentDate ? new Date(filters.appointmentDate) : null
+  const userId = getUserId()
+
+  return snapshot.docs
+    .map(docSnap => ({ ...docSnap.data(), id: docSnap.id }))
+    .filter(gesuch => {
+      const windowEnd = toDate(gesuch.windowEnd)
+      return windowEnd && windowEnd >= now &&
+        gesuch.creatorId !== userId &&
+        (!filters.region || filters.region === 'Alle' || gesuch.region === filters.region) &&
+        (!filters.category || filters.category === 'Alle' || gesuch.category === filters.category) &&
+        (!appointmentDate || (appointmentDate >= toDate(gesuch.windowStart) && appointmentDate <= windowEnd)) &&
+        (gesuch.priceOpen === true || Number(gesuch.maxFullPrice) >= minBudget)
+    })
+    .sort((a, b) => toDate(a.windowStart) - toDate(b.windowStart))
+}
+
+export async function getMyGesuche() {
+  const userId = getUserId()
+  if (!userId) return []
+  const snapshot = await getDocs(query(
+    collection(db, 'gesuche'),
+    where('creatorId', '==', userId)
+  ))
+  return snapshot.docs
+    .map(docSnap => ({ ...docSnap.data(), id: docSnap.id }))
+    .sort((a, b) => toDate(b.createdAt) - toDate(a.createdAt))
+}
+
+export async function getGesuchAngebote(gesuchId) {
+  const userId = getUserId()
+  if (!userId) return []
+  const snapshot = await getDocs(query(
+    collection(db, 'angebote'),
+    where('requestId', '==', gesuchId)
+  ))
+  return snapshot.docs
+    .map(docSnap => ({ ...docSnap.data(), id: docSnap.id }))
+    .filter(angebot => angebot.recipientId === userId)
+}
+
+export async function withdrawGesuch(gesuchId) {
+  const userId = getUserId()
+  if (!userId) throw new Error('Bitte loggen Sie sich zuerst ein.')
+  const gesuchRef = doc(db, 'gesuche', gesuchId)
+  const snapshot = await getDoc(gesuchRef)
+  if (!snapshot.exists() || snapshot.data().creatorId !== userId) {
+    throw new Error('Gesuch nicht gefunden.')
+  }
+  if (snapshot.data().status !== 'aktiv') {
+    throw new Error('Nur aktive Gesuche können zurückgezogen werden.')
+  }
+  await updateDoc(gesuchRef, { status: 'zurueckgezogen', closedAt: new Date() })
+  await closeOutstandingRequestOffers(gesuchId)
+}
+
+export async function rejectGesuchAngebot(angebotId) {
+  const userId = getUserId()
+  if (!userId) throw new Error('Bitte loggen Sie sich zuerst ein.')
+  const angebotRef = doc(db, 'angebote', angebotId)
+  const snapshot = await getDoc(angebotRef)
+  if (!snapshot.exists()) throw new Error('Angebot nicht gefunden.')
+  const angebot = snapshot.data()
+  if (angebot.recipientId !== userId || angebot.status !== 'vorgeschlagen') {
+    throw new Error('Dieses Angebot kann nicht abgelehnt werden.')
+  }
+  await updateDoc(angebotRef, { status: 'abgelehnt', rejectedAt: new Date() })
+}
+
+export async function acceptGesuchAngebot(angebotId) {
+  const userId = getUserId()
+  if (!userId) throw new Error('Bitte loggen Sie sich zuerst ein.')
+  let acceptedRequestId = null
+
+  try {
+    await runTransaction(db, async transaction => {
+      const angebotRef = doc(db, 'angebote', angebotId)
+      const angebotSnapshot = await transaction.get(angebotRef)
+      if (!angebotSnapshot.exists()) throw new Error('Angebot nicht gefunden.')
+
+      const angebot = angebotSnapshot.data()
+      if (!angebot.requestId || angebot.recipientId !== userId || angebot.status !== 'vorgeschlagen') {
+        throw new Error('Dieses Angebot ist nicht mehr verfügbar.')
+      }
+      if (angebot.creator === userId) throw new Error('Das eigene Angebot kann nicht gekauft werden.')
+      acceptedRequestId = angebot.requestId
+
+      const gesuchRef = doc(db, 'gesuche', angebot.requestId)
+      const gesuchSnapshot = await transaction.get(gesuchRef)
+      if (!gesuchSnapshot.exists()) throw new Error('Gesuch nicht gefunden.')
+
+      const gesuch = gesuchSnapshot.data()
+      if (gesuch.creatorId !== userId || gesuch.status !== 'aktiv') {
+        throw new Error('Das Gesuch ist nicht mehr aktiv.')
+      }
+
+      transaction.update(angebotRef, {
+        status: 'verkauft',
+        besitzer: userId,
+        soldAt: new Date()
+      })
+      transaction.update(gesuchRef, {
+        status: 'erfuellt',
+        acceptedOfferId: angebotId,
+        closedAt: new Date()
+      })
+
+      const soldRef = doc(collection(db, 'verkaufteAngebote'))
+      transaction.set(soldRef, {
+        ...buildSoldRecord(angebotId, angebot, userId),
+        requestId: angebot.requestId
+      })
+    })
+    if (acceptedRequestId) await closeOutstandingRequestOffers(acceptedRequestId, angebotId)
+    return { success: true }
+  } catch (error) {
+    console.error('Gesuchsangebot konnte nicht angenommen werden:', error)
+    return { success: false, error: error.message || error.toString() }
+  }
+}
+
+async function closeOutstandingRequestOffers(requestId, exceptOfferId = null) {
+  try {
+    const snapshot = await getDocs(query(
+      collection(db, 'angebote'),
+      where('requestId', '==', requestId)
+    ))
+    const updates = snapshot.docs
+      .filter(docSnap => docSnap.id !== exceptOfferId && docSnap.data().status === 'vorgeschlagen')
+      .map(docSnap => updateDoc(docSnap.ref, {
+        status: 'abgelehnt',
+        rejectedAt: new Date()
+      }))
+    await Promise.all(updates)
+  } catch (error) {
+    console.error('Offene Terminangebote konnten nicht vollständig geschlossen werden:', error)
+  }
 }
 export function subscribeToWarenkorb(userId,callback){ //Echtzeit-Updates des Warenkorbs (Geschrieben von claude)
 
@@ -239,6 +426,20 @@ export async function getVerkauft2(){
   }else{
     return null
   }
+}
+
+export async function getAngeboten(){
+  const userId = getUserId()
+  if (!userId) return []
+  const snapshot = await getDocs(query(
+    collection(db, 'angebote'),
+    where('status', 'in', ['angeboten', 'vorgeschlagen'])
+  ))
+  return snapshot.docs
+    .map(docSnap => ({ ...docSnap.data(), id: docSnap.id }))
+    .filter(angebot => angebot.besitzer
+      ? angebot.besitzer === userId
+      : angebot.creator === userId)
 }
 
 export async function getAnbieter(anbId){

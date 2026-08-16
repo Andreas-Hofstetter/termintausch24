@@ -1,11 +1,31 @@
 <template>
-  <div v-if="user == null">
+  <div class="cnt">
+    <div class="modeSwitch sub-mode" role="tablist" aria-label="Termin anbieten">
+      <button role="tab" :class="{ modeChosen: activeMode === 'offer' }" @click="showOfferForm">Termin anbieten</button>
+      <button role="tab" :class="{ modeChosen: activeMode === 'requests' }" @click="activeMode = 'requests'">Gesuche finden</button>
+    </div>
+  </div>
+
+  <GesucheView v-if="activeMode === 'requests'" @offer="prepareRequestOffer" />
+
+  <div v-else-if="user == null">
     <br />
     <div>Nicht eingeloggt! Unter „Login“ in der Navigationsleiste können Sie sich einloggen.</div>
   </div>
 
   <div v-else>
     <p class="msg">Hallo, {{ user.displayName }}!</p>
+
+    <aside v-if="selectedRequest" class="request-context" role="note">
+      <div>
+        <strong>Terminangebot auf das Gesuch „{{ selectedRequest.title }}“</strong>
+        <span>
+          {{ selectedRequest.region }} · {{ selectedRequest.category }} ·
+          {{ selectedRequest.priceOpen ? 'Preis offen' : `maximal ${selectedRequest.maxFullPrice} € gesamt` }}
+        </span>
+      </div>
+      <button class="btn-details" type="button" @click="cancelRequestOffer">Abbrechen</button>
+    </aside>
 
     <div class="form-card">
       <fieldset class="form-choice-group">
@@ -31,7 +51,6 @@
         <select
           id="customer-provider"
           v-model="selectedProviderId"
-          :disabled="providersLoading"
         >
           <option value="" disabled>
             {{ providersLoading ? 'Unternehmen werden geladen …' : 'Unternehmen auswählen' }}
@@ -60,7 +79,29 @@
               {{ provider.name }}
             </option>
           </optgroup>
+          <option :value="otherProviderId">
+            Anderes / nicht gelistetes Unternehmen
+          </option>
         </select>
+        <div v-if="isExternalProvider">
+          <h3>Dienstleisterprofil ergänzen</h3>
+          <div class="form-grid-row">
+            <label for="external-provider-name">Name:</label>
+            <input id="external-provider-name" v-model.trim="externalProvider.name" />
+          </div>
+          <div class="form-grid-row">
+            <label for="external-provider-email">E-Mail:</label>
+            <input id="external-provider-email" v-model.trim="externalProvider.email" type="email" />
+          </div>
+          <div class="form-grid-row">
+            <label for="external-provider-location">Hauptsitz:</label>
+            <input id="external-provider-location" v-model.trim="externalProvider.hauptsitz" />
+          </div>
+          <div class="form-grid-row">
+            <label for="external-provider-phone">Telefon:</label>
+            <input id="external-provider-phone" v-model.trim="externalProvider.telefon" type="tel" />
+          </div>
+        </div>
         <p v-if="providersError" class="error">{{ providersError }}</p>
         <p
           v-else-if="!providersLoading && transferableProviders.length === 0"
@@ -74,6 +115,10 @@
         >
           Dieses Unternehmen erlaubt Termine nur teilweise bzw. unter Bedingungen.
           Übernehmen Sie sämtliche Einschränkungen vollständig in „Details“.
+        </p>
+        <p v-if="isExternalProvider" class="notice notice--warning">
+          Dieses Unternehmen wurde von der Plattform nicht geprüft. Sie stellen den Termin
+          auf eigene Verantwortung ein und müssen Übertragbarkeit sowie Bedingungen selbst klären.
         </p>
       </div>
 
@@ -150,7 +195,11 @@
 
         <label v-if="isCustomerOffer" class="form-confirmation notice notice--warning">
           <input v-model="confirmCompanyConditions" type="checkbox" />
-          <span>
+          <span v-if="isExternalProvider">
+            Ich stelle den Termin dieses nicht gelisteten Unternehmens auf eigene Verantwortung
+            ein und habe Übertragbarkeit sowie Bedingungen selbst geprüft.
+          </span>
+          <span v-else>
             Warnhinweis: Ich bestätige, dass ich die Bedingungen des ausgewählten
             Unternehmens 1:1 in den Bereich „Details“ übernommen habe.
           </span>
@@ -175,7 +224,7 @@
 
         <div v-if="errorMsg" class="error">{{ errorMsg }}</div>
         <button type="submit" class="btn form-submit" :disabled="submitting">
-          {{ submitting ? 'Angebot wird gespeichert …' : 'Angebot abgeben' }}
+          {{ submitting ? 'Angebot wird gespeichert …' : selectedRequest ? 'Termin verbindlich anbieten' : 'Angebot abgeben' }}
         </button>
       </form>
     </div>
@@ -190,7 +239,6 @@
     >
       <template #inputs>
         <ProfileComponent
-          :show-cancel="false"
           @saved="handleProfileSaved"
         />
       </template>
@@ -201,6 +249,7 @@
 <script>
 import iCard from '@/components/iCard.vue'
 import ProfileComponent from '@/components/Profilform.vue'
+import GesucheView from '@/components/GesucheView.vue'
 import {
   getProfil,
   getTransferableAnbieter,
@@ -210,12 +259,14 @@ import router from '@/router'
 
 const TRANSFERABLE = 'termine_uebertragbar'
 const PARTIALLY_TRANSFERABLE = 'termine_teilweise_uebertragbar'
+const OTHER_PROVIDER = '__other__'
 
 export default {
   name: 'BieteView',
   components: {
     iCard,
-    ProfileComponent
+    ProfileComponent,
+    GesucheView
   },
   props: {
     user: {
@@ -226,10 +277,18 @@ export default {
   data () {
     const dateParts = new Date().toISOString().split('T')
     return {
+      activeMode: 'offer',
+      selectedRequest: null,
       showProfileModal: false,
       offerCreatorType: 'dienstleister',
       transferableProviders: [],
       selectedProviderId: '',
+      externalProvider: {
+        name: '',
+        email: '',
+        hauptsitz: '',
+        telefon: ''
+      },
       providersLoading: false,
       providersError: null,
       startDate: dateParts[0],
@@ -257,6 +316,12 @@ export default {
     isCustomerOffer () {
       return this.offerCreatorType === 'kunde'
     },
+    otherProviderId () {
+      return OTHER_PROVIDER
+    },
+    isExternalProvider () {
+      return this.selectedProviderId === OTHER_PROVIDER
+    },
     selectedProvider () {
       return this.transferableProviders.find(
         provider => provider.id === this.selectedProviderId
@@ -280,9 +345,43 @@ export default {
       if (newType === 'kunde' && this.transferableProviders.length === 0) {
         this.loadTransferableProviders()
       }
+    },
+    selectedProviderId () {
+      this.confirmCompanyConditions = false
+      this.errorMsg = null
     }
   },
   methods: {
+    showOfferForm () {
+      this.activeMode = 'offer'
+      this.selectedRequest = null
+    },
+
+    cancelRequestOffer () {
+      this.selectedRequest = null
+      this.activeMode = 'requests'
+    },
+
+    prepareRequestOffer (request) {
+      this.selectedRequest = request
+      this.activeMode = 'offer'
+      this.title = request.title.slice(0, 35)
+      this.selectedRegion = request.region
+      this.selectedCategory = request.category
+      this.dauer = Number(request.minimumDuration) || 1
+
+      const start = typeof request.windowStart?.toDate === 'function'
+        ? request.windowStart.toDate()
+        : new Date(request.windowStart)
+      if (!Number.isNaN(start.getTime())) {
+        const local = new Date(start.getTime() - start.getTimezoneOffset() * 60000)
+        const parts = local.toISOString().split('T')
+        this.startDate = parts[0]
+        this.startTime = parts[1].slice(0, 5)
+      }
+      this.errorMsg = null
+    },
+
     closeProfileModal () {
       this.showProfileModal = false
     },
@@ -318,7 +417,6 @@ export default {
         offer.basePrice,
         offer.fullPrice,
         offer.more,
-        offer.anbieter?.id,
         offer.anbieter?.name
       ]
       const hasInvalidValue = requiredValues.some(value =>
@@ -329,6 +427,9 @@ export default {
       )
 
       if (hasInvalidValue) return 'Bitte füllen Sie alle Felder aus!'
+      if (!offer.nichtGelistetesUnternehmen && !offer.anbieter?.id) {
+        return 'Bitte wählen Sie ein Unternehmen aus.'
+      }
       if (Number(offer.dauer) <= 0) return 'Die Dauer muss größer als 0 sein.'
       if (offer.basePrice < 0) return 'Der Basispreis darf nicht negativ sein.'
       if (offer.startTimestamp.toString() === 'Invalid Date') {
@@ -342,13 +443,47 @@ export default {
         return 'Bitte bestätigen Sie alle Bedingungen!'
       }
       if (this.isCustomerOffer && !this.confirmCompanyConditions) {
-        return 'Bitte bestätigen Sie, dass die Bedingungen des Unternehmens 1:1 in „Details“ übernommen wurden.'
+        return this.isExternalProvider
+          ? 'Bitte bestätigen Sie das Einstellen auf eigene Verantwortung.'
+          : 'Bitte bestätigen Sie, dass die Bedingungen des Unternehmens 1:1 in „Details“ übernommen wurden.'
+      }
+      if (this.selectedRequest) {
+        const windowStart = typeof this.selectedRequest.windowStart?.toDate === 'function'
+          ? this.selectedRequest.windowStart.toDate()
+          : new Date(this.selectedRequest.windowStart)
+        const windowEnd = typeof this.selectedRequest.windowEnd?.toDate === 'function'
+          ? this.selectedRequest.windowEnd.toDate()
+          : new Date(this.selectedRequest.windowEnd)
+        if (offer.startTimestamp < windowStart || offer.startTimestamp > windowEnd) {
+          return 'Der konkrete Termin muss innerhalb des gesuchten Zeitraums liegen.'
+        }
+        if (offer.region !== this.selectedRequest.region || offer.category !== this.selectedRequest.category) {
+          return 'Region und Kategorie müssen dem Gesuch entsprechen.'
+        }
+        if (offer.dauer < Number(this.selectedRequest.minimumDuration)) {
+          return 'Die Termindauer ist kürzer als die im Gesuch angegebene Mindestdauer.'
+        }
+        if (!this.selectedRequest.priceOpen && offer.fullPrice > Number(this.selectedRequest.maxFullPrice)) {
+          return 'Der Gesamtpreis liegt über dem Maximalbudget des Gesuchs.'
+        }
       }
       return null
     },
 
     async resolveProvider () {
       if (this.isCustomerOffer) {
+        if (this.isExternalProvider) {
+          if (Object.values(this.externalProvider).some(value => !value)) {
+            this.errorMsg = 'Bitte ergänzen Sie das Dienstleisterprofil vollständig.'
+            return null
+          }
+          return {
+            ...this.externalProvider,
+            id: null,
+            external: true,
+            verified: false
+          }
+        }
         if (!this.selectedProvider) {
           this.errorMsg = 'Bitte wählen Sie das Unternehmen aus, bei dem der Termin stattfindet.'
           return null
@@ -404,10 +539,15 @@ export default {
           }
         }
 
+        if (this.selectedRequest) {
+          offer.marketMode = 'request'
+          offer.requestId = this.selectedRequest.id
+          offer.recipientId = this.selectedRequest.creatorId
+        }
+
         if (this.isCustomerOffer) {
           offer.kundenangebot = true
-          offer.uebertragbarkeit = provider.uebertragbarkeit
-          offer.unternehmensbedingungenBestaetigt = true
+          offer.nichtGelistetesUnternehmen = provider.external === true
         }
 
         const validationError = this.validateOffer(offer)
@@ -416,13 +556,22 @@ export default {
           return
         }
 
-        const confirmationText = this.isCustomerOffer
-          ? `Angebot für „${provider.name}“ verbindlich abgeben?\n\nSie bestätigen damit erneut, dass die Bedingungen des Unternehmens 1:1 im Bereich „Details“ übernommen wurden.`
-          : 'Angebot verbindlich abgeben?'
+        const confirmationText = this.selectedRequest
+          ? `Diesen Termin verbindlich auf das Gesuch „${this.selectedRequest.title}“ anbieten? Das Angebot erscheint nicht im öffentlichen Angebotsmarkt und kann vom Gesuchsersteller angenommen werden.`
+          : this.isExternalProvider
+          ? `Angebot für das nicht gelistete Unternehmen „${provider.name}“ auf eigene Verantwortung verbindlich abgeben?`
+          : this.isCustomerOffer
+            ? `Angebot für „${provider.name}“ verbindlich abgeben?\n\nSie bestätigen damit erneut, dass die Bedingungen des Unternehmens 1:1 im Bereich „Details“ übernommen wurden.`
+            : 'Angebot verbindlich abgeben?'
         if (!window.confirm(confirmationText)) return
 
-        await writeAngebot(offer, 'angeboten')
-        window.alert('\nAngebot abgegeben!')
+        console.log('Angebot vor Veröffentlichung:', offer)
+        await writeAngebot(
+          offer,
+          this.selectedRequest ? 'vorgeschlagen' : 'angeboten',
+          provider.external ? provider : null
+        )
+        window.alert(this.selectedRequest ? 'Terminangebot gesendet!' : 'Angebot abgegeben!')
         router.push('/meins')
       } catch (error) {
         console.error('Fehler beim Erstellen des Angebots:', error)
@@ -435,3 +584,24 @@ export default {
   }
 }
 </script>
+
+<style scoped>
+.sub-mode { margin-bottom: 20px; }
+.request-context {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  max-width: 760px;
+  margin: 0 auto 18px;
+  padding: 14px;
+  border: 1px solid rgba(112, 106, 228, 0.24);
+  border-radius: var(--card-radius);
+  background: rgba(112, 106, 228, 0.06);
+  text-align: left;
+}
+.request-context span { display: block; color: var(--muted); }
+@media (max-width: 640px) {
+  .request-context { align-items: flex-start; flex-direction: column; }
+}
+</style>

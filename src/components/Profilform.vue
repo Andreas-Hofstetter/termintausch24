@@ -2,7 +2,7 @@
   <div class="profile-component">
     <!-- Pure Profile Form -->
     <div v-if="loading" class="loading">Lade Profil...</div>
-    <div v-else class="profile-form">
+    <div v-else class="profile-form form-card">
       
 
       <div>
@@ -53,15 +53,14 @@ import { CheckCircle, XCircle } from 'lucide-vue-next';
 export default {
   name: 'ProfileComponent',
   props: {
-    readonly: { type: Boolean, default: false },        // Nur anzeigen
-    showCancel: { type: Boolean, default: true }        // Abbrechen Button
+    readonly: { type: Boolean, default: false }
   },
   components: {
     CheckCircle,
     XCircle
   },
   
-  emits: ['saved', 'cancelled'],
+  emits: ['saved'],
   data() {
     return {
       loading:true,
@@ -77,9 +76,6 @@ export default {
     }
   },
   computed: {
-    userId() {
-      return this.user?.uid || null;
-    },
     isComplete() {
       return Object.values(this.profileData).every(value => 
         value && value.toString().trim() !== ''
@@ -117,13 +113,11 @@ export default {
             telefon: savedProfile.telefon,
             
           };
-          console.log(savedProfile.verified)
           this.verified= savedProfile.verified 
         }
       } catch (e) {
         console.error('Fehler beim Laden des Profils:', e);
         this.error = 'Fehler beim Laden des Profils';
-      } finally {
       }
     },
 
@@ -148,21 +142,7 @@ export default {
       } catch (e) {
         console.error('Fehler beim Speichern:', e);
         this.error = 'Fehler beim Speichern des Profils';
-      } finally {
       }
-    },
-
-    cancel() {
-      this.loadProfile(); // Reset
-      this.$emit('cancelled');
-    },
-
-    isProfileComplete() {
-      return this.isComplete;
-    },
-
-    getValidationError() {
-      return this.isComplete ? null : "Profil unvollständig!";
     }
   }
 }
@@ -170,10 +150,6 @@ export default {
 
 <style scoped>
 .profile-form {
-  background: var(--bg);
-  border: 1px solid var(--soft-border);
-  border-radius: 10px;
-  padding: 1rem;
   display: flex;
   flex-direction: column;
   gap: 1rem;
@@ -188,13 +164,6 @@ export default {
 .profile-form label {
   font-weight: 600;
   font-size: 0.9rem;
-}
-
-.profile-form input {
-  padding: 6px 8px;
-  border: 1px solid var(--soft-border);
-  border-radius: 6px;
-  background: #fafafa;
 }
 
 .profile-form input:focus {

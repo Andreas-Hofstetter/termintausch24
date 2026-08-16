@@ -1,6 +1,6 @@
 ﻿<template>
   <p3 id="testbanner">Website im Testmodus, Angebote sind (noch) nicht echt!</p3>
-  <nav class="nav1 nav-card">
+  <nav class="nav1">
     <div class="nav-brand">
       <img class="brand-logo" src="/favicon2.ico" alt="Futures Logo" />
     </div>
@@ -103,6 +103,10 @@ export default {
   border-radius: var(--card-radius);
   box-shadow: var(--elev-1);
   margin: 0 auto;
+  max-width: 980px;
+  position: sticky;
+  top: 0;
+  z-index: 80;
 }
 .nav-brand {
   flex: 0 0 auto;
@@ -121,7 +125,6 @@ export default {
   flex: 1 1 auto;
 }
 .nav-links a {
-  color: var(--text);
   text-decoration: none;
   padding: 10px 14px;
   border-radius: 10px;
@@ -146,27 +149,6 @@ export default {
   flex: 0 0 auto;
 }
 
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0.72rem 1rem;
-  border-radius: 10px;
-  font-weight: 700;
-  border: none;
-  cursor: pointer;
-  transition: transform .14s ease, box-shadow .14s ease, background .14s ease;
-}
-.btn-login {
-  background: var(--primary);
-  color: white;
-  box-shadow: 0 8px 20px rgba(79,70,229,0.12);
-}
-.btn-login:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 10px 28px rgba(79,70,229,0.16);
-  background: var(--primary-600);
-}
 .btn-logout {
   background: transparent;
   color: var(--primary-600);
@@ -220,12 +202,6 @@ export default {
   background: var(--primary);
   color: white;
   box-shadow: 0 6px 18px rgba(67,56,202,0.08);
-}
-.mobile-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  justify-content: flex-start;
 }
 .app-content {
   
