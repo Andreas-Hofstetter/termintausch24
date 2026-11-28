@@ -20,7 +20,14 @@
           </template>
         </i-card>
     </div>
-    <div  class="contract" :class="{verkauft: a.status === 'verkauft' && (inView === 2)}">
+    <div
+      class="contract"
+      :class="{
+        verkauft: a.status === 'verkauft' && (inView === 2),
+        'contract--test': a.test
+      }"
+    >
+      <div v-if="a.test" class="testangebot-banner">beispielangebote</div>
       <span title="Verifiziertes Angebot" v-if="a.verified" >
         <CheckCircle  
         class="verified-icon" 
@@ -35,8 +42,6 @@
         <component :is="catIcon" class="icon" v-if="catIcon" />
         <span class="category-text">{{ a.category }}</span>
       </div>
-    <p v-if="a.test" class="beispielangebot">Beispielangebot</p>
-    <p v-else class="beispielangebot">kein Beispielangebot</p>
         <div>Basispreis der Leistung (€): <span class="contract-price">{{ this.a.basePrice }}</span></div>
         <div>Preis des Terminanspruchs (€): <span class="contract-price">{{ this.a.price }}</span></div>
         <div class="contract-total">Gesamtpreis: {{ this.a.fullPrice }} €</div>
@@ -123,7 +128,7 @@ import { CheckCircle, Hammer, Key as LucideKey, Ticket, Utensils, Tag } from 'lu
           (Array.isArray(this.a?.oldBesitzer) && this.a.oldBesitzer.length > 0)
       },
       transactionNotice(){
-        const saleNotice = 'Verkauft wird der Anspruch auf den Termin. Der vollständige Gesamtpreis ist an den Verkäufer zu zahlen.'
+        const saleNotice = 'Verkauft wird der Anspruch auf den Termin. Der vollständige Gesamtpreis ist an den Verkäufer zu zahlen. Die Zahlungsabwicklung erfolgt außerhalb dieser Plattform direkt zwischen Käufer und Verkäufer.'
         return this.isCustomerTransfer
           ? `${saleNotice} Der Dienstleister wird weiterhin vom ursprünglichen Kunden bezahlt, nicht vom Käufer.`
           : saleNotice
@@ -158,6 +163,10 @@ import { CheckCircle, Hammer, Key as LucideKey, Ticket, Utensils, Tag } from 'lu
         this.showModal = true
       },
       async handleBuy(){ 
+        if(this.a?.test){
+          window.alert('Beispielangebote dienen nur zur Ansicht und können nicht gekauft werden.')
+          return
+        }
         if(getAuth().currentUser===null){ 
           if(confirm("Sie sind nicht eingeloggt! Jetzt einloggen?")){
             await login() 
@@ -177,6 +186,10 @@ import { CheckCircle, Hammer, Key as LucideKey, Ticket, Utensils, Tag } from 'lu
       
       async confirmBuy(){
         this.closeModal()
+        if(this.a?.test){
+          window.alert('Beispielangebote dienen nur zur Ansicht und können nicht gekauft werden.')
+          return
+        }
         try{
           const result = await saveOrderSafe(this.a.id)
           if(result.success){
@@ -230,6 +243,27 @@ import { CheckCircle, Hammer, Key as LucideKey, Ticket, Utensils, Tag } from 'lu
 </script>
 
 <style scoped>
+.contract--test {
+  padding-top: 58px;
+}
+
+.testangebot-banner {
+  position: absolute;
+  inset: 0 0 auto;
+  margin: 0 !important;
+  padding: 9px 14px;
+  border-bottom: 2px solid #dc2626;
+  border-radius: var(--card-radius) var(--card-radius) 0 0;
+  background: #fff1f2;
+  color: #dc2626;
+  font-size: 1rem;
+  font-weight: 900;
+  letter-spacing: 0.16em;
+  line-height: 1.2;
+  text-align: center;
+  text-transform: uppercase;
+}
+
 .targeted-offer {
   display: inline-flex;
   margin: 0 0 8px;

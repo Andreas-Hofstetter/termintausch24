@@ -17,6 +17,8 @@
       <strong>Wichtig zum Kauf:</strong> Verkauft wird der Anspruch auf den Termin.
       Der Käufer zahlt den Gesamtpreis (Terminpreis + Basispreis) an den Verkäufer.
       Der Dienstleister erhält sein Geld weiterhin vom ursprünglichen Kunden und nicht vom Käufer.
+      TerminTausch24 wickelt keine Zahlungen ab. Die Zahlungsabwicklung erfolgt außerhalb
+      dieser Plattform direkt zwischen Käufer und Verkäufer.
     </aside>
     <div class="cnt">
       <div class="modeSwitch" role="tablist" aria-label="Mehrwert für verschiedene Gruppen">

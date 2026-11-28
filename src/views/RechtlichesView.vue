@@ -46,7 +46,8 @@
     <p><strong>5.1</strong> Der Käufer zahlt den vollständigen im Angebot ausgewiesenen Gesamtpreis direkt an den Verkäufer. Der Gesamtpreis setzt sich aus dem ausgewiesenen Leistungspreis und dem Preis des Terminanspruchs zusammen.</p>
     <p><strong>5.2</strong> Bei einem weitergegebenen Kundentermin erhält der Dienstleister die ihm zustehende Zahlung weiterhin vom ursprünglichen Kunden und nicht vom Käufer. Der Käufer schuldet dem Dienstleister keine zusätzliche Zahlung.</p>
     <p><strong>5.3</strong> Bietet ein Dienstleister einen eigenen Termin selbst an, ist der Dienstleister zugleich Verkäufer und erhält den vollständigen Gesamtpreis vom Käufer.</p>
-    <p><strong>5.4</strong> Der Plattformbetreiber erhebt keine Vermittlungsgebühren.</p>
+    <p><strong>5.4</strong> Der Plattformbetreiber bietet keine Zahlungsabwicklung an und nimmt keine Zahlungen für Käufer oder Verkäufer entgegen. Die Zahlungsabwicklung erfolgt außerhalb der Plattform unmittelbar zwischen Käufer und Verkäufer.</p>
+    <p><strong>5.5</strong> Der Plattformbetreiber erhebt keine Vermittlungsgebühren.</p>
     
     <h3>§6 Pflichten der Nutzer</h3>
     <p><strong>6.1</strong> Nutzer sind verpflichtet, nur berechtigte Termine anzubieten.</p>

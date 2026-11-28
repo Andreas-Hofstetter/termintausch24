@@ -19,9 +19,21 @@
     </div>
     <div class="form-grid-row">
       <label for="request-region">Region:</label>
-      <select id="request-region" v-model="region">
-        <option v-for="item in regions" :key="item" :value="item">{{ item }}</option>
-      </select>
+      <div class="form-stacked-inputs">
+        <select id="request-region" v-model="region">
+          <option v-for="item in regions" :key="item" :value="item">{{ item }}</option>
+          <option :value="customRegionValue">Eigene Region hinzufügen …</option>
+        </select>
+        <input
+          v-if="region === customRegionValue"
+          id="request-custom-region"
+          v-model.trim="customRegion"
+          type="text"
+          maxlength="80"
+          placeholder="Region eingeben, z. B. Berlin und Umgebung"
+          aria-label="Eigene Region"
+        />
+      </div>
     </div>
     <div class="form-grid-row">
       <label for="request-from-date">Frühestens:</label>
@@ -56,6 +68,7 @@
 
         <aside class="disclaimer" role="note">
           Das Gesuch ist noch kein Kauf. Sie entscheiden erst, wenn Ihnen ein konkreter Termin mit Preis angeboten wird.
+          Die Zahlungsabwicklung erfolgt anschließend außerhalb dieser Plattform direkt zwischen Käufer und Verkäufer.
         </aside>
         <div v-if="errorMsg" class="error">{{ errorMsg }}</div>
         <button class="btn form-submit" type="submit" :disabled="submitting">
@@ -68,6 +81,8 @@
 
 <script>
 import { writeGesuch } from '@/main'
+
+const CUSTOM_REGION = '__custom_region__'
 
 function dateParts (date) {
   const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000)
@@ -92,6 +107,7 @@ export default {
       title: '',
       category: 'Sonstiges',
       region: 'Sonstige',
+      customRegion: '',
       fromDate: from.day,
       fromTime: from.time,
       untilDate: until.day,
@@ -106,6 +122,16 @@ export default {
       regions: ['Sonstige', 'Bayreuth', 'Bayreuth Umland']
     }
   },
+  computed: {
+    customRegionValue () {
+      return CUSTOM_REGION
+    },
+    effectiveRegion () {
+      return this.region === CUSTOM_REGION
+        ? this.customRegion.trim()
+        : this.region
+    }
+  },
   mounted () {
     this.applyInitialCriteria()
   },
@@ -113,7 +139,12 @@ export default {
     applyInitialCriteria () {
       const criteria = this.initialCriteria || {}
       if (this.categories.includes(criteria.category)) this.category = criteria.category
-      if (this.regions.includes(criteria.region)) this.region = criteria.region
+      if (criteria.region && this.regions.includes(criteria.region)) {
+        this.region = criteria.region
+      } else if (criteria.region && criteria.region !== 'Alle') {
+        this.region = CUSTOM_REGION
+        this.customRegion = criteria.region
+      }
       if (criteria.fromDate) this.fromDate = criteria.fromDate
       if (criteria.fromTime) this.fromTime = criteria.fromTime
       if (Number(criteria.maxPrice) > 0 && Number(criteria.maxPrice) < 100000) {
@@ -135,8 +166,11 @@ export default {
       const windowEnd = new Date(`${this.untilDate}T${this.untilTime}`)
       const budget = Number(this.maxFullPrice)
       const duration = Number(this.minimumDuration)
+      const effectiveRegion = this.effectiveRegion
 
       if (!this.title || !this.details) return this.errorMsg = 'Bitte füllen Sie Leistung und Anforderungen aus.'
+      if (!effectiveRegion) return this.errorMsg = 'Bitte geben Sie eine eigene Region ein.'
+      if (effectiveRegion.length > 80) return this.errorMsg = 'Die Region darf maximal 80 Zeichen lang sein.'
       if (Number.isNaN(windowStart.getTime()) || Number.isNaN(windowEnd.getTime()) || windowEnd <= windowStart) {
         return this.errorMsg = 'Der späteste Zeitpunkt muss nach dem frühesten Zeitpunkt liegen.'
       }
@@ -151,7 +185,7 @@ export default {
         await writeGesuch({
           title: this.title,
           category: this.category,
-          region: this.region,
+          region: effectiveRegion,
           windowStart,
           windowEnd,
           minimumDuration: duration,

@@ -143,11 +143,23 @@
 
         <div class="form-grid-row">
           <label for="offer-region">Region:</label>
-          <select id="offer-region" v-model="selectedRegion">
-            <option v-for="region in regions" :key="region" :value="region">
-              {{ region }}
-            </option>
-          </select>
+          <div class="form-stacked-inputs">
+            <select id="offer-region" v-model="selectedRegion">
+              <option v-for="region in regions" :key="region" :value="region">
+                {{ region }}
+              </option>
+              <option :value="customRegionValue">Eigene Region hinzufügen …</option>
+            </select>
+            <input
+              v-if="selectedRegion === customRegionValue"
+              id="offer-custom-region"
+              v-model.trim="customRegion"
+              type="text"
+              maxlength="80"
+              placeholder="Region eingeben, z. B. Berlin und Umgebung"
+              aria-label="Eigene Region"
+            />
+          </div>
         </div>
 
         <div class="form-grid-row">
@@ -181,6 +193,9 @@
             selbst anbieten, sind Sie zugleich Verkäufer und erhalten den vollständigen
             Gesamtpreis vom Käufer.
           </span>
+          <strong class="payment-disclaimer">
+            Die Zahlungsabwicklung erfolgt außerhalb dieser Plattform direkt zwischen Käufer und Verkäufer.
+          </strong>
         </aside>
 
         <div class="form-grid-row">
@@ -260,6 +275,7 @@ import router from '@/router'
 const TRANSFERABLE = 'termine_uebertragbar'
 const PARTIALLY_TRANSFERABLE = 'termine_teilweise_uebertragbar'
 const OTHER_PROVIDER = '__other__'
+const CUSTOM_REGION = '__custom_region__'
 
 export default {
   name: 'BieteView',
@@ -297,6 +313,7 @@ export default {
       price: 0,
       basePrice: 0,
       selectedRegion: 'Sonstige',
+      customRegion: '',
       selectedCategory: 'Sonstiges',
       regions: ['Sonstige', 'Bayreuth', 'Bayreuth Umland'],
       categories: ['Handwerk', 'Mieten und Leihen', 'Events', 'Gastronomie', 'Sonstiges'],
@@ -318,6 +335,14 @@ export default {
     },
     otherProviderId () {
       return OTHER_PROVIDER
+    },
+    customRegionValue () {
+      return CUSTOM_REGION
+    },
+    effectiveRegion () {
+      return this.selectedRegion === CUSTOM_REGION
+        ? this.customRegion.trim()
+        : this.selectedRegion
     },
     isExternalProvider () {
       return this.selectedProviderId === OTHER_PROVIDER
@@ -366,7 +391,13 @@ export default {
       this.selectedRequest = request
       this.activeMode = 'offer'
       this.title = request.title.slice(0, 35)
-      this.selectedRegion = request.region
+      if (this.regions.includes(request.region)) {
+        this.selectedRegion = request.region
+        this.customRegion = ''
+      } else {
+        this.selectedRegion = CUSTOM_REGION
+        this.customRegion = request.region || ''
+      }
       this.selectedCategory = request.category
       this.dauer = Number(request.minimumDuration) || 1
 
@@ -406,6 +437,11 @@ export default {
     },
 
     validateOffer (offer) {
+      if (this.selectedRegion === CUSTOM_REGION && !this.customRegion.trim()) {
+        return 'Bitte geben Sie eine eigene Region ein.'
+      }
+      if (offer.region.length > 80) return 'Die Region darf maximal 80 Zeichen lang sein.'
+
       const requiredValues = [
         offer.region,
         offer.startTimestamp,
@@ -522,7 +558,7 @@ export default {
         const price = parseFloat(this.price)
         const basePrice = parseFloat(this.basePrice)
         const offer = {
-          region: this.selectedRegion,
+          region: this.effectiveRegion,
           startTimestamp: new Date(`${this.startDate}T${this.startTime}`),
           dauer: parseFloat(this.dauer),
           title: this.title,

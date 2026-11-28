@@ -96,6 +96,11 @@
   text-align: left;
 }
 
+.payment-disclaimer {
+  display: block;
+  margin-top: 8px;
+}
+
 
 .cnt{ display:flex; justify-content:center; align-items:center }
 /* btn styling */
@@ -376,19 +381,6 @@ textarea{ min-height: 110px; }
 .category-pill.gastronomie{ background: rgba(239,68,68,0.04); color:#9f1239; border-color: rgba(239,68,68,0.06) }
 .category-pill.sonstiges{ background: rgba(102,112,128,0.03); color:#374151; border-color: rgba(102,112,128,0.05) }
 
-/* example-offer badge */
-.beispielangebot{
-  position: absolute;
-  bottom: 2px;
-  background: var(--muted);
-  color: white;
-  padding: 6px 10px;
-  border-radius: 999px;
-  font-weight:700;
-  font-size:0.78rem;
-  box-shadow: 0 8px 24px rgba(16,24,40,0.12);
-}
-
 .text-muted{ color:var(--muted); font-size:0.95rem }
 
 /* end of theme block */
@@ -599,6 +591,42 @@ textarea{ min-height: 110px; }
   padding: 1rem;
   background: var(--surface);
   margin: 0.5rem 0;
+}
+
+/* Einheitliche Lade-, Fehler- und Leerzustände für Angebots- und Gesuchslisten */
+.result-state {
+  width: min(100%, 760px);
+  margin: 18px auto;
+  padding: 18px;
+  border: 1px solid var(--soft-border);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--text);
+  text-align: center;
+}
+
+.result-state--loading {
+  color: var(--muted);
+  font-style: italic;
+}
+
+.result-state--error {
+  border-color: rgba(239, 68, 68, 0.24);
+  background: #fff4f2;
+  color: #b42318;
+}
+
+.result-state--empty {
+  color: var(--muted);
+}
+
+.result-state__message {
+  margin: 0;
+}
+
+.result-state .btn,
+.result-state .btn-details {
+  margin-top: 12px;
 }
 /* z.b. profilform */
 .form-actions {
@@ -862,6 +890,11 @@ textarea{ min-height: 110px; }
 .form-inline-inputs {
   display: grid;
   grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.form-stacked-inputs {
+  display: grid;
   gap: 8px;
 }
 

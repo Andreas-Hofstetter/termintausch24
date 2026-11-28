@@ -36,7 +36,7 @@ function buildSoldRecord(angebotId, angebot, buyerId) {
 
   return {
     offerId: angebotId,
-    seller: angebot.creator || null,
+    seller: angebot.besitzer || angebot.creator || null,
     buyer: buyerId,
     source,
     price,
@@ -210,14 +210,12 @@ export async function getGesuche(filters = {}) {
   const now = new Date()
   const minBudget = Number(filters.minBudget) || 0
   const appointmentDate = filters.appointmentDate ? new Date(filters.appointmentDate) : null
-  const userId = getUserId()
 
   return snapshot.docs
     .map(docSnap => ({ ...docSnap.data(), id: docSnap.id }))
     .filter(gesuch => {
       const windowEnd = toDate(gesuch.windowEnd)
       return windowEnd && windowEnd >= now &&
-        gesuch.creatorId !== userId &&
         (!filters.region || filters.region === 'Alle' || gesuch.region === filters.region) &&
         (!filters.category || filters.category === 'Alle' || gesuch.category === filters.category) &&
         (!appointmentDate || (appointmentDate >= toDate(gesuch.windowStart) && appointmentDate <= windowEnd)) &&
@@ -243,11 +241,11 @@ export async function getGesuchAngebote(gesuchId) {
   if (!userId) return []
   const snapshot = await getDocs(query(
     collection(db, 'angebote'),
-    where('requestId', '==', gesuchId)
+    where('requestId', '==', gesuchId),
+    where('recipientId', '==', userId)
   ))
   return snapshot.docs
     .map(docSnap => ({ ...docSnap.data(), id: docSnap.id }))
-    .filter(angebot => angebot.recipientId === userId)
 }
 
 export async function withdrawGesuch(gesuchId) {
@@ -290,6 +288,9 @@ export async function acceptGesuchAngebot(angebotId) {
       if (!angebotSnapshot.exists()) throw new Error('Angebot nicht gefunden.')
 
       const angebot = angebotSnapshot.data()
+      if (angebot.test) {
+        throw new Error('Beispielangebote dienen nur zur Ansicht und können nicht gekauft werden.')
+      }
       if (!angebot.requestId || angebot.recipientId !== userId || angebot.status !== 'vorgeschlagen') {
         throw new Error('Dieses Angebot ist nicht mehr verfügbar.')
       }
@@ -331,10 +332,13 @@ export async function acceptGesuchAngebot(angebotId) {
 }
 
 async function closeOutstandingRequestOffers(requestId, exceptOfferId = null) {
+  const userId = getUserId()
+  if (!userId) return
   try {
     const snapshot = await getDocs(query(
       collection(db, 'angebote'),
-      where('requestId', '==', requestId)
+      where('requestId', '==', requestId),
+      where('recipientId', '==', userId)
     ))
     const updates = snapshot.docs
       .filter(docSnap => docSnap.id !== exceptOfferId && docSnap.data().status === 'vorgeschlagen')
@@ -431,12 +435,17 @@ export async function getVerkauft2(){
 export async function getAngeboten(){
   const userId = getUserId()
   if (!userId) return []
-  const snapshot = await getDocs(query(
-    collection(db, 'angebote'),
-    where('status', 'in', ['angeboten', 'vorgeschlagen'])
-  ))
-  return snapshot.docs
-    .map(docSnap => ({ ...docSnap.data(), id: docSnap.id }))
+  const angeboteRef = collection(db, 'angebote')
+  const [createdSnapshot, ownedSnapshot] = await Promise.all([
+    getDocs(query(angeboteRef, where('creator', '==', userId))),
+    getDocs(query(angeboteRef, where('besitzer', '==', userId)))
+  ])
+  const uniqueOffers = new Map()
+  ;[...createdSnapshot.docs, ...ownedSnapshot.docs].forEach(docSnap => {
+    uniqueOffers.set(docSnap.id, { ...docSnap.data(), id: docSnap.id })
+  })
+  return [...uniqueOffers.values()]
+    .filter(angebot => ['angeboten', 'vorgeschlagen'].includes(angebot.status))
     .filter(angebot => angebot.besitzer
       ? angebot.besitzer === userId
       : angebot.creator === userId)
@@ -546,6 +555,9 @@ export async function saveOrderSafe(angebotId) {
       }
       
       const angebot = angebotDoc.data();
+      if (angebot.test) {
+        throw new Error('Beispielangebote dienen nur zur Ansicht und können nicht gekauft werden.');
+      }
       if (angebot.status !== "angeboten") {
         throw "Angebot nicht mehr verfügbar";
       }
@@ -630,7 +642,8 @@ export async function updateAngebot(aId, angebot) {
       }
     }
 
-    await updateDoc(aRef, angebot);
+    const { id, ...updateData } = angebot;
+    await updateDoc(aRef, updateData);
     console.log("UPDATE ERFOLGREICH");
   } catch (e) {
     console.error("UPDATE FEHLGESCHLAGEN:", e.code, e.message);

@@ -1,5 +1,4 @@
 ﻿<template>
-  <p3 id="testbanner">Website im Testmodus, Angebote sind (noch) nicht echt!</p3>
   <nav class="nav1">
     <div class="nav-brand">
       <img class="brand-logo" src="/favicon2.ico" alt="Futures Logo" />

@@ -23,9 +23,14 @@
     <div class="modeChosen filtern" @click="loadRequests">Filtern</div>
   </div>
 
-  <div v-if="loading" class="loading">Gesuche werden geladen …</div>
-  <div v-else-if="errorMsg" class="error">{{ errorMsg }}</div>
-  <div v-else-if="requests.length === 0" class="empty-subsection">Keine passenden aktiven Gesuche gefunden.</div>
+  <div v-if="loading" class="result-state result-state--loading">Gesuche werden geladen …</div>
+  <div v-else-if="errorMsg" class="result-state result-state--error" role="alert">
+    <p class="result-state__message">{{ errorMsg }}</p>
+    <button class="btn-details" type="button" @click="loadRequests">Erneut versuchen</button>
+  </div>
+  <div v-else-if="requests.length === 0" class="result-state result-state--empty">
+    <p class="result-state__message">Keine passenden aktiven Gesuche gefunden.</p>
+  </div>
   <div v-else class="angeboteContainer">
     <GesuchCard v-for="request in requests" :key="request.id" :gesuch="request" @offer="$emit('offer', $event)" />
   </div>

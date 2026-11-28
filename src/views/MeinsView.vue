@@ -53,8 +53,8 @@
     <div v-if="activeTab === 'gesuche'">
       <h3>Ihre Gesuche:</h3>
       <div v-if="loadingGesuche" class="loading">Gesuche werden geladen …</div>
-      <div v-else-if="errorGesuche" class="error">
-        {{ errorGesuche }}
+      <div v-else-if="errorGesuche" class="result-state result-state--error" role="alert">
+        <p class="result-state__message">{{ errorGesuche }}</p>
         <button class="btn-details" type="button" @click="loadGesucheData">Erneut versuchen</button>
       </div>
       <div v-else-if="meineGesuche.length === 0" class="empty-subsection">Sie haben noch kein Gesuch eingestellt.</div>
@@ -97,9 +97,9 @@
     <div v-if="activeTab === 'angeboten'">
       <h3>Ihre aktiven Angebote:</h3>
       <div v-if="loadingAngeboten" class="loading">Lade Ihre Angebote...</div>
-      <div v-else-if="errorAngeboten" class="error">
-        {{ errorAngeboten }}
-        <button @click="loadAngebotenData" class="btn-retry">Erneut versuchen</button>
+      <div v-else-if="errorAngeboten" class="result-state result-state--error" role="alert">
+        <p class="result-state__message">{{ errorAngeboten }}</p>
+        <button class="btn-details" type="button" @click="loadAngebotenData">Erneut versuchen</button>
       </div>
       <div v-else-if="angeboteneAngebote.length === 0" class="empty-subsection">
         Derzeit nichts angeboten.
@@ -323,6 +323,7 @@ export default {
         })));
       } catch (error) {
         console.error('Fehler beim Laden der Gesuche:', error);
+        this.meineGesuche = [];
         this.errorGesuche = 'Die Gesuche konnten nicht geladen werden.';
       } finally {
         this.loadingGesuche = false;
@@ -349,6 +350,10 @@ export default {
     },
 
     async acceptRequestOffer(request, offer) {
+      if (offer.test) {
+        window.alert('Beispielangebote dienen nur zur Ansicht und können nicht gekauft werden.');
+        return;
+      }
       if (!window.confirm(`Termin „${offer.title}“ für ${offer.fullPrice} € annehmen und kaufen?`)) return;
       const result = await acceptGesuchAngebot(offer.id);
       if (!result.success) {
@@ -366,7 +371,8 @@ export default {
         this.angeboteneAngebote = await getAngeboten();
       } catch (error) {
         console.error("Error loading angeboten data:", error);
-        this.errorAngeboten = "Fehler beim Laden der Angebote";
+        this.angeboteneAngebote = [];
+        this.errorAngeboten = "Die Angebote konnten nicht geladen werden.";
       } finally {
         this.loadingAngeboten = false;
       }

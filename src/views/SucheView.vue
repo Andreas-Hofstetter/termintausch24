@@ -34,11 +34,18 @@
       </select></form>
       <div @click="filterAngebote" class="modeChosen filtern">Filtern</div>
   </div>
-  <div v-if="activeMode === 'offers' && angebote.length === 0" class="empty-subsection request-cta">
-    <p>Kein passender Termin gefunden.</p>
+  <div v-if="activeMode === 'offers' && loading" class="result-state result-state--loading">
+    Angebote werden geladen …
+  </div>
+  <div v-else-if="activeMode === 'offers' && errorMsg" class="result-state result-state--error" role="alert">
+    <p class="result-state__message">{{ errorMsg }}</p>
+    <button class="btn-details" type="button" @click="filterAngebote">Erneut versuchen</button>
+  </div>
+  <div v-else-if="activeMode === 'offers' && angebote.length === 0" class="result-state result-state--empty request-cta">
+    <p class="result-state__message">Keine passenden aktiven Angebote gefunden.</p>
     <button class="btn" type="button" @click="activeMode = 'request'">Gesuch mit diesen Kriterien einstellen</button>
   </div>
-  <div v-show="activeMode === 'offers' && angebote.length > 0" class="angeboteContainer">
+  <div v-show="activeMode === 'offers' && !loading && !errorMsg && angebote.length > 0" class="angeboteContainer">
     <Contract v-for="(a,key) in angebote" :key=key :a="a" :inView="0"/>
   </div>
 
@@ -80,7 +87,9 @@ data(){
     categories:["Alle","Handwerk","Mieten und Leihen","Events","Gastronomie","Sonstiges"],
     providers:["Alle"],
     imageUrl:"https://cdn.pixabay.com/photo/2023/06/21/15/07/butterfly-8079524_1280.jpg",
-    angebote:[{"title":"test"}],
+    angebote:[],
+    loading: false,
+    errorMsg: null,
     selectedRegion:"Alle",
     selectedCategory:"Alle",
     selectedProvider:"Alle",
@@ -107,20 +116,29 @@ computed: {
       this.activeMode = 'offers'
     },
     async filterAngebote(){
-      const result = await getData(this.maxPrice,this.minPrice,this.selectedRegion,this.selectedCategory,this.date,this.time,this.date2,this.time2)
-      const providerNames = [...new Set(result
-        .map((angebot) => angebot?.anbieter?.name)
-        .filter(Boolean))].sort()
+      this.loading = true
+      this.errorMsg = null
+      try {
+        const result = await getData(this.maxPrice,this.minPrice,this.selectedRegion,this.selectedCategory,this.date,this.time,this.date2,this.time2)
+        const providerNames = [...new Set(result
+          .map((angebot) => angebot?.anbieter?.name)
+          .filter(Boolean))].sort()
 
-      this.providers = ["Alle", ...providerNames]
-      this.angebote = this.selectedProvider === "Alle"
-        ? result
-        : result.filter((angebot) => angebot?.anbieter?.name === this.selectedProvider)
+        this.providers = ["Alle", ...providerNames]
+        this.angebote = this.selectedProvider === "Alle"
+          ? result
+          : result.filter((angebot) => angebot?.anbieter?.name === this.selectedProvider)
+      } catch (error) {
+        console.error('Angebote konnten nicht geladen werden:', error)
+        this.angebote = []
+        this.errorMsg = 'Die Angebote konnten nicht geladen werden.'
+      } finally {
+        this.loading = false
+      }
     }
   }
 }
 </script>
 <style scoped>
 .sub-mode { margin-bottom: 20px; }
-.request-cta p { margin-top: 0; }
 </style>

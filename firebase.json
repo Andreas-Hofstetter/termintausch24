@@ -2,8 +2,8 @@
   "firestore": {
     "database": "(default)",
     "location": "eur3",
-    "rules": "y",
-    "indexes": "y"
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
   },
   "apphosting": {
     "backendId": "termintausch24",
